@@ -1,0 +1,252 @@
+{
+  "usuarios": [
+    {
+      "correo": "admin@tecnocash.com",
+      "contraseña": "admin123",
+      "documento": "358143369",
+      "nombre_completo": "Administrador TecnoCash",
+      "rol": "Administrador",
+      "ruta": "../Paginas/administrador.html",
+      "estado": "Activo",
+      "id": "AoDTeYWnMLI"
+    },
+    {
+      "correo": "empleado@tecnocash.com",
+      "contraseña": "empleado123",
+      "documento": "258147369",
+      "nombre_completo": "Empleado TecnoCash",
+      "rol": "Empleado",
+      "ruta": "../Paginas/administrador.html",
+      "estado": "Activo",
+      "id": "5mKa3z2eHnc"
+    },
+    {
+      "correo": "proveedor@tecnocash.com",
+      "contraseña": "proveedor123",
+      "documento": "33456783",
+      "nombre_completo": "Proveedor TecnoCash",
+      "rol": "Proveedor",
+      "ruta": "../Paginas/administrador.html",
+      "estado": "Activo",
+      "id": "nVERXKy7FiM"
+    },
+    {
+      "correo": "apple@tecnocash.com",
+      "contraseña": "apple",
+      "documento": "33456784",
+      "nombre_completo": "Apple",
+      "rol": "Empresa Proveedor",
+      "ruta": "../Paginas/administrador.html",
+      "estado": "Activo",
+      "id": "TEsfrd3PXjA"
+    },
+    {
+      "correo": "rappi@tecnocash.com",
+      "contraseña": "rappi",
+      "documento": "33456785",
+      "nombre_completo": "Rappi",
+      "rol": "Empresa Domiciliarios",
+      "ruta": "../Paginas/administrador.html",
+      "estado": "Activo",
+      "id": "CLr94YsuL4A"
+    },
+    {
+      "correo": "domiciliario@tecnocash.com",
+      "contraseña": "domi123",
+      "documento": "369258147",
+      "nombre_completo": "Domiciliario TecnoCash",
+      "rol": "Domiciliario",
+      "ruta": "../Paginas/administrador.html",
+      "estado": "Activo",
+      "id": "2bwzS1HYqao"
+    },
+    {
+      "correo": "pepito@gmail.com",
+      "contraseña": "elmasca",
+      "documento": "987654321",
+      "nombre_completo": "Pepito Perez",
+      "nombre": "Pepito",
+      "apellido": "Perez",
+      "telefono": "3115221348",
+      "direccion": "Cr 4-49",
+      "rol": "Cliente",
+      "ruta": "../index.html",
+      "estado": "Activo",
+      "id": "KhG9QB8lgKI"
+    },
+    {
+      "documento": "1016554823",
+      "tipo_documento": "Cédula de ciudadanía",
+      "nombre_completo": "mmm",
+      "fecha_nacimiento": "2007-07-01",
+      "celular": "3224533244",
+      "direccion": "mmmm",
+      "correo": "mm@gmail.com",
+      "contraseña": "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f",
+      "rol": "Cliente",
+      "estado": "Activo",
+      "ruta": "../index.html",
+      "id": "ReS2AsD"
+    },
+    {
+      "documento": "1234543287",
+      "tipo_documento": "Cédula de ciudadanía",
+      "nombre_completo": "julian",
+      "fecha_nacimiento": "2005-07-27",
+      "celular": "3257365246",
+      "direccion": "calle 234",
+      "correo": "juli@gmail.com",
+      "contraseña": "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f",
+      "rol": "Cliente",
+      "estado": "Activo",
+      "ruta": "../index.html",
+      "id": "alvh6Xh"
+    },
+    {
+      "documento": "1230452871",
+      "tipo_documento": "Cédula de ciudadanía",
+      "nombre_completo": "laura",
+      "fecha_nacimiento": "2006-07-18",
+      "celular": "3214356735",
+      "direccion": "calle 20",
+      "correo": "lau@gmail.com",
+      "contraseña": "15e2b0d3c33891ebb0f1ef609ec419420c20e320ce94c65fbc8c3312448eb225",
+      "rol": "Cliente",
+      "estado": "Activo",
+      "ruta": "../index.html",
+      "id": "vJAjGlH"
+    }
+  ],
+  "productos": [
+    {
+      "codigo": "PROD001",
+      "categoria": "celulares",
+      "idMarca": "001",
+      "imagen": "../Imagenes/producto 1.jpg",
+      "nombre": "Smartphone Pro Max 256GB",
+      "descripcion": "Smartphone de alta calidad",
+      "precio": 1299000,
+      "stock": 15,
+      "id": "GxytbHVv5m0"
+    },
+    {
+      "codigo": "PROD002",
+      "categoria": "accesorios",
+      "idMarca": "002",
+      "imagen": "../Imagenes/producto 2.webp",
+      "nombre": "Audífonos Inalámbricos ANC",
+      "descripcion": "Audífonos inalámbricos con cancelación de ruido",
+      "precio": 189000,
+      "stock": 30,
+      "id": "EDOBXuITKSk",
+      "estado": "disponible"
+    },
+    {
+      "codigo": "PROD003",
+      "categoria": "tablets",
+      "idMarca": "003",
+      "imagen": "../Imagenes/prducto 3.jfif",
+      "nombre": "Tablet 10 pulgadas 128GB",
+      "descripcion": "Tablet de gran pantalla",
+      "precio": 890000,
+      "stock": 7,
+      "id": "XFfrdMuzYNQ",
+      "estado": "disponible"
+    },
+    {
+      "codigo": "PROD004",
+      "categoria": "cargadores",
+      "idMarca": "004",
+      "imagen": "../Imagenes/producto 4.jfif",
+      "nombre": "Cargador Rápido 65W USB-C",
+      "descripcion": "Cargador de carga rápida",
+      "precio": 79000,
+      "stock": 45,
+      "id": "5nuhyUZutcA"
+    },
+    {
+      "codigo": "0090",
+      "categoria": "celulares",
+      "idMarca": "001",
+      "imagen": "../Imagenes/10.jfif",
+      "nombre": "Celulares",
+      "descripcion": "mmmmm",
+      "precio": 22000,
+      "stock": 0,
+      "estado": "agotado",
+      "id": "UcDq8Kzx6hk"
+    },
+    {
+      "codigo": "PROD007",
+      "categoria": "accesorios",
+      "idMarca": "001",
+      "imagen": "../Imagenes/10.jfif",
+      "nombre": "batman",
+      "descripcion": "Soy Batman",
+      "precio": 350000,
+      "stock": 3,
+      "estado": "disponible",
+      "id": "LYa8sJJ"
+    }
+  ],
+  "ventas": [
+    {
+      "documento": "987654321",
+      "cliente": "Pepito Perez",
+      "correo": "pepito@gmail.com",
+      "productos": [
+        {
+          "codigo": "",
+          "nombre": "Audífonos Inalámbricos ANC",
+          "precio": 189000,
+          "cantidad": 1,
+          "subtotal": 189000
+        }
+      ],
+      "subtotal": 189000,
+      "envio": 15000,
+      "total": 204000,
+      "metodoPago": "contraentrega",
+      "estado": "Pagado",
+      "fecha": "2026-09-30T17:48:33.096Z",
+      "id": "lI4bigbCZwo"
+    },
+    {
+      "documento": "987654321",
+      "cliente": "Pepito Perez",
+      "correo": "pepito@gmail.com",
+      "productos": [
+        {
+          "codigo": "",
+          "nombre": "Tablet 10 pulgadas 128GB",
+          "precio": 890000,
+          "cantidad": 1,
+          "subtotal": 890000
+        }
+      ],
+      "subtotal": 890000,
+      "envio": 15000,
+      "total": 905000,
+      "metodoPago": "contraentrega",
+      "estado": "Pagado",
+      "fecha": "2026-09-30T17:49:28.296Z",
+      "id": "UJCiA4HqBjM"
+    }
+  ],
+  "comentarios": [
+    {
+      "id": "3qDrdBn4i0M",
+      "nombre": "Pepito Perez",
+      "email": "pepito@gmail.com",
+      "tipo": "queja",
+      "asunto": "estado de la pagina",
+      "mensaje": "que pagina de monda a penas si sirve",
+      "calificacion": "2",
+      "fecha": "30/9/2026, 17:47:27",
+      "leido": false,
+      "respuesta": "lamentamos que este asi pero estamos trabajando para mejorar en todos los aspectos posibles. Si quiere puede dejar un comentario donde diga donde se encuentra su descontento o es en toda la pagina",
+      "idEmpleado": "EMP001"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}
