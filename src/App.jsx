@@ -8,6 +8,7 @@ import Inicio_sesion from './components/inicio_sesion';
 import Carrito from './components/carrito';
 import Registro from './components/registro';
 import GestionClientes from './components/gestion_clientes';
+import GestionProductos from './components/gestion_productos';
 import ProtectedRoute from './components/ProtectedRoute';
 
 // esto es pa lo del panel de administrador (menos los pvtos clientes)
@@ -28,6 +29,7 @@ export default function App() {
   <Route path="/carrito" element={<Carrito />} />
   <Route path="/registro" element={<Registro />} />
   <Route path="/gestion_clientes" element={<ProtectedRoute roles={['Administrador']}><GestionClientes /></ProtectedRoute>} />
+  <Route path="/gestion_productos" element={<ProtectedRoute roles={['Administrador']}><GestionProductos /></ProtectedRoute>} />
 </Routes>
     </BrowserRouter>
   );

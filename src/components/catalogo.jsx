@@ -6,6 +6,17 @@ import '../CSS/actualizar_datos.css';
 
 const API_URL = "http://localhost:3000";
 
+// Cada cuántos milisegundos el catálogo vuelve a consultar los productos (para reflejar cambios de Gestión de Productos)
+const REFRESCO_MS = 5000;
+const STOCK_BAJO = 5;
+
+const formatoPrecio = (valor) =>
+  new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0,
+  }).format(Number(valor) || 0);
+
 export default function Catalogo() {
   const navigate = useNavigate();
   const [sesion, setSesion] = useState(null);
@@ -14,6 +25,16 @@ export default function Catalogo() {
   const [busqueda, setBusqueda] = useState('');
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState('todos');
   const [modalAbierto, setModalAbierto] = useState(false);
+
+  // Estados del formulario para agregar productos al carrito
+  const [modalCarritoAbierto, setModalCarritoAbierto] = useState(false);
+  const [productoSeleccionado, setProductoSeleccionado] = useState(null);
+  const [cantidadCarrito, setCantidadCarrito] = useState(1);
+
+  // Productos que vienen de la API (los mismos que se administran en Gestión de Productos)
+  const [productos, setProductos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState('');
 
   // Estados del formulario de actualizar los putos datos
   const [nombre, setNombre] = useState('');
@@ -24,19 +45,42 @@ export default function Catalogo() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  // Lista completa de productos del catálogo :p
-  const productos = [
-    { id: 1, name: "Airpods serie 4", categoria: "audio", precio: "$199.000", img: "/Imagenes/producto%201.jpg" },
-    { id: 2, name: "Airpods 2da", categoria: "audio", precio: "$149.000", img: "/Imagenes/producto%202.webp" },
-    { id: 3, name: "Airpods-3", categoria: "audio", precio: "$179.000", img: "/Imagenes/producto%203.jfif" },
-    { id: 4, name: "Airpods pro 2 con pantalla", categoria: "audio", precio: "$249.000", img: "/Imagenes/producto%204.jfif" },
-    { id: 5, name: "Airpods Max", categoria: "audio", precio: "$399.000", img: "/Imagenes/producto%205.png" },
-    { id: 6, name: "Airpods JBL tour pro-5", categoria: "audio", precio: "$229.000", img: "/Imagenes/producto%206.webp" },
-    { id: 7, name: "JBL SPEAKER Flip 7", categoria: "altavoces", precio: "$289.000", img: "/Imagenes/producto%2016.jpg" }
-  ];
+  // READ: traer productos de la API. Con "silencioso" no se muestra el cargando ni se borra la lista si falla
+  const cargarProductos = async (silencioso = false) => {
+    try {
+      if (!silencioso) setCargando(true);
+      const res = await fetch(`${API_URL}/productos`);
+      if (!res.ok) throw new Error('Respuesta no válida');
+      const data = await res.json();
+      setProductos(Array.isArray(data) ? data : []);
+      setErrorCarga('');
+    } catch {
+      if (!silencioso) setErrorCarga('No se pudo conectar con la API. ¿Está corriendo "npm run api"?');
+    } finally {
+      if (!silencioso) setCargando(false);
+    }
+  };
 
   useEffect(() => {
     verificarSesion();
+  }, []);
+
+  // Carga inicial + actualización automática (cada pocos segundos y al volver a la pestaña)
+  useEffect(() => {
+    cargarProductos();
+
+    const intervalo = setInterval(() => cargarProductos(true), REFRESCO_MS);
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') cargarProductos(true);
+    };
+    window.addEventListener('focus', alVolver);
+    document.addEventListener('visibilitychange', alVolver);
+
+    return () => {
+      clearInterval(intervalo);
+      window.removeEventListener('focus', alVolver);
+      document.removeEventListener('visibilitychange', alVolver);
+    };
   }, []);
 
   const verificarSesion = () => {
@@ -105,10 +149,93 @@ export default function Catalogo() {
     setModalAbierto(false);
   };
 
+  // Abrir el formulario de agregar al carrito con el producto seleccionado
+  const abrirFormularioCarrito = (producto) => {
+    setProductoSeleccionado(producto);
+    setCantidadCarrito(1);
+    setModalCarritoAbierto(true);
+  };
+
+  // Guardar el producto en localStorage para que aparezca en la página del carrito
+  const agregarAlCarrito = (e) => {
+    e.preventDefault();
+
+    if (!productoSeleccionado) return;
+
+    const stockDisponible = Number(productoSeleccionado.stock) || 0;
+    const cantidad = Number(cantidadCarrito);
+
+    if (!Number.isInteger(cantidad) || cantidad < 1) {
+      alert("Ingresa una cantidad válida.");
+      return;
+    }
+
+    if (cantidad > stockDisponible) {
+      alert(`Solo hay ${stockDisponible} unidades disponibles.`);
+      return;
+    }
+
+    let carrito = [];
+    try {
+      carrito = JSON.parse(localStorage.getItem("tecnocash_cart") || "[]");
+      if (!Array.isArray(carrito)) carrito = [];
+    } catch {
+      carrito = [];
+    }
+
+    const idProducto = productoSeleccionado.id;
+    const productoEnCarrito = carrito.find(
+      (item) => String(item.id) === String(idProducto)
+    );
+
+    const cantidadActual = Number(productoEnCarrito?.cantidad) || 0;
+    if (cantidadActual + cantidad > stockDisponible) {
+      alert(`Ya tienes ${cantidadActual} unidades en el carrito. Solo puedes agregar ${Math.max(0, stockDisponible - cantidadActual)} más.`);
+      return;
+    }
+
+    if (productoEnCarrito) {
+      productoEnCarrito.cantidad = cantidadActual + cantidad;
+    } else {
+      carrito.push({
+        id: idProducto,
+        nombre: productoSeleccionado.nombre,
+        marca: productoSeleccionado.marca || "",
+        categoria: productoSeleccionado.categoria || "",
+        precio: Number(productoSeleccionado.precio) || 0,
+        imagen: productoSeleccionado.imagen || "",
+        stock: stockDisponible,
+        cantidad,
+      });
+    }
+
+    localStorage.setItem("tecnocash_cart", JSON.stringify(carrito));
+    setModalCarritoAbierto(false);
+    setProductoSeleccionado(null);
+    setCantidadCarrito(1);
+    alert("Producto agregado al carrito correctamente.");
+  };
+
+  // Solo se muestran los productos activos (los inactivos quedan ocultos para el cliente)
+  const productosActivos = productos.filter((p) => String(p.estado || 'Activo') !== 'Inactivo');
+
+  // Categorías que existen hoy en los productos (se actualizan solas según lo que se cree en Gestión)
+  const categorias = [...new Set(productosActivos.map((p) => p.categoria).filter(Boolean))];
+
+  // Si la categoría elegida ya no existe (por ejemplo, se eliminó su último producto), se vuelve a "todos"
+  const categoriaActiva = categoriaSeleccionada === 'todos' || categorias.includes(categoriaSeleccionada)
+    ? categoriaSeleccionada
+    : 'todos';
+
   // esto es como un filtro pa la busqueda y categorias
-  const productosFiltrados = productos.filter(prod => {
-    const coincideBusqueda = prod.name.toLowerCase().includes(busqueda.toLowerCase());
-    const coincideCategoria = categoriaSeleccionada === 'todos' || prod.categoria === categoriaSeleccionada;
+  const textoBusqueda = busqueda.trim().toLowerCase();
+  const productosFiltrados = productosActivos.filter(prod => {
+    const coincideBusqueda =
+      !textoBusqueda ||
+      [prod.nombre, prod.marca, prod.codigo].some((campo) =>
+        String(campo ?? '').toLowerCase().includes(textoBusqueda)
+      );
+    const coincideCategoria = categoriaActiva === 'todos' || prod.categoria === categoriaActiva;
     return coincideBusqueda && coincideCategoria;
   });
 
@@ -183,59 +310,84 @@ export default function Catalogo() {
             <p className="text-muted m-0">Explora nuestra selección exclusiva de tecnología y audio</p>
           </div>
           <div className="col-12 col-md-6 text-md-end mt-3 mt-md-0">
-            <div className="btn-group" role="group">
+            <div className="btn-group flex-wrap" role="group">
               <button 
                 type="button" 
-                className={`btn btn-sm ${categoriaSeleccionada === 'todos' ? 'btn-primary' : 'btn-outline-secondary text-white'}`}
+                className={`btn btn-sm ${categoriaActiva === 'todos' ? 'btn-primary' : 'btn-outline-secondary text-white'}`}
                 onClick={() => setCategoriaSeleccionada('todos')}
               >
                 Todos
               </button>
-              <button 
-                type="button" 
-                className={`btn btn-sm ${categoriaSeleccionada === 'audio' ? 'btn-primary' : 'btn-outline-secondary text-white'}`}
-                onClick={() => setCategoriaSeleccionada('audio')}
-              >
-                Audio / Airpods
-              </button>
-              <button 
-                type="button" 
-                className={`btn btn-sm ${categoriaSeleccionada === 'altavoces' ? 'btn-primary' : 'btn-outline-secondary text-white'}`}
-                onClick={() => setCategoriaSeleccionada('altavoces')}
-              >
-                Altavoces JBL
-              </button>
+              {categorias.map((cat) => (
+                <button 
+                  key={cat}
+                  type="button" 
+                  className={`btn btn-sm ${categoriaActiva === cat ? 'btn-primary' : 'btn-outline-secondary text-white'}`}
+                  onClick={() => setCategoriaSeleccionada(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
         {/* Rejilla de Productos del Catálogo con altura flexible para evitar choques de texto */}
         <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-          {productosFiltrados.length === 0 ? (
+          {cargando ? (
+            <div className="col-12 text-center py-5 text-muted">
+              <p>Cargando productos...</p>
+            </div>
+          ) : errorCarga ? (
+            <div className="col-12 text-center py-5" style={{ color: '#ff5f5f' }}>
+              <i className="fa-solid fa-triangle-exclamation fs-1 mb-3"></i>
+              <p>{errorCarga}</p>
+            </div>
+          ) : productosFiltrados.length === 0 ? (
             <div className="col-12 text-center py-5 text-muted">
               <i className="fa-solid fa-box-open fs-1 mb-3"></i>
               <p>No se encontraron productos en esta categoría.</p>
             </div>
           ) : (
-            productosFiltrados.map((prod) => (
-              <div className="col" key={prod.id}>
-                <div className="card h-100 bg-dark border border-secondary text-white rounded-4 p-3 shadow-sm d-flex flex-column justify-content-between">
-                  <div>
-                    <div className="bg-black bg-opacity-25 rounded-3 p-3 text-center mb-3 border border-secondary border-opacity-25" style={{ height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <img src={prod.img} alt={prod.name} className="img-fluid object-fit-contain" style={{ maxHeight: '130px', width: 'auto' }} />
+            productosFiltrados.map((prod) => {
+              const stock = Number(prod.stock) || 0;
+              const agotado = stock <= 0;
+
+              return (
+                <div className="col" key={prod.id}>
+                  <div className="card h-100 bg-dark border border-secondary text-white rounded-4 p-3 shadow-sm d-flex flex-column justify-content-between">
+                    <div>
+                      <div className="bg-black bg-opacity-25 rounded-3 p-3 text-center mb-3 border border-secondary border-opacity-25" style={{ height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {prod.imagen ? (
+                          <img src={prod.imagen} alt={prod.nombre} className="img-fluid object-fit-contain" style={{ maxHeight: '130px', width: 'auto', opacity: agotado ? 0.5 : 1 }} />
+                        ) : (
+                          <i className="fa-solid fa-image fs-1 text-secondary"></i>
+                        )}
+                      </div>
+                      <span className="badge bg-primary bg-opacity-25 text-info mb-2 text-uppercase" style={{ fontSize: '10px' }}>{prod.categoria}</span>
+                      <h5 className="fw-bold fs-6 text-white mb-2" style={{ minHeight: '38px' }}>{prod.nombre}</h5>
+                      {prod.marca && <p className="text-muted small mb-1">{prod.marca}</p>}
+                      <p className="text-primary fw-bold fs-5 mb-0">{formatoPrecio(prod.precio)}</p>
+                      {agotado ? (
+                        <small className="text-danger fw-bold">Agotado</small>
+                      ) : stock <= STOCK_BAJO ? (
+                        <small className="text-warning">¡Quedan solo {stock}!</small>
+                      ) : null}
                     </div>
-                    <span className="badge bg-primary bg-opacity-25 text-info mb-2 text-uppercase" style={{ fontSize: '10px' }}>{prod.categoria}</span>
-                    <h5 className="fw-bold fs-6 text-white mb-2" style={{ minHeight: '38px' }}>{prod.name}</h5>
-                    <p className="text-primary fw-bold fs-5 mb-0">{prod.precio}</p>
-                  </div>
-                  <div className="mt-3 pt-2 border-top border-secondary border-opacity-50">
-                    <button className="btn btn-outline-primary btn-sm w-100 rounded-pill fw-bold">
-                      <i className="fa-solid fa-cart-plus me-1"></i> Añadir al carrito
-                    </button>
+                    <div className="mt-3 pt-2 border-top border-secondary border-opacity-50">
+                      <button
+                        type="button"
+                        className="btn btn-outline-primary btn-sm w-100 rounded-pill fw-bold"
+                        disabled={agotado}
+                        onClick={() => abrirFormularioCarrito(prod)}
+                      >
+                        <i className="fa-solid fa-cart-plus me-1"></i> {agotado ? 'Agotado' : 'Añadir al carrito'}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
@@ -283,6 +435,92 @@ export default function Catalogo() {
           </div>
         </div>
       </footer>
+
+      {/* Modal del formulario para agregar productos al carrito */}
+      {modalCarritoAbierto && productoSeleccionado && (
+        <div
+          className="modal fade show d-block"
+          tabIndex="-1"
+          role="dialog"
+          aria-modal="true"
+          style={{ backgroundColor: 'rgba(0,0,0,0.8)' }}
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content bg-dark text-white border-secondary shadow-lg">
+              <div className="modal-header border-secondary">
+                <h5 className="modal-title">
+                  <i className="fa-solid fa-cart-plus me-2"></i>
+                  Agregar producto al carrito
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  aria-label="Cerrar"
+                  onClick={() => setModalCarritoAbierto(false)}
+                ></button>
+              </div>
+
+              <div className="modal-body">
+                <div className="d-flex align-items-center gap-3 mb-3">
+                  {productoSeleccionado.imagen ? (
+                    <img
+                      src={productoSeleccionado.imagen}
+                      alt={productoSeleccionado.nombre}
+                      style={{ width: '90px', height: '90px', objectFit: 'contain' }}
+                    />
+                  ) : (
+                    <div className="d-flex align-items-center justify-content-center bg-secondary bg-opacity-25 rounded" style={{ width: '90px', height: '90px' }}>
+                      <i className="fa-solid fa-image fs-2 text-secondary"></i>
+                    </div>
+                  )}
+                  <div>
+                    <h6 className="fw-bold mb-1">{productoSeleccionado.nombre}</h6>
+                    {productoSeleccionado.marca && (
+                      <p className="text-muted small mb-1">{productoSeleccionado.marca}</p>
+                    )}
+                    <p className="text-primary fw-bold mb-1">{formatoPrecio(productoSeleccionado.precio)}</p>
+                    <small className="text-muted">
+                      Disponibles: {Number(productoSeleccionado.stock) || 0}
+                    </small>
+                  </div>
+                </div>
+
+                <form onSubmit={agregarAlCarrito}>
+                  <div className="mb-3">
+                    <label htmlFor="cantidadProducto" className="form-label">
+                      Cantidad
+                    </label>
+                    <input
+                      id="cantidadProducto"
+                      type="number"
+                      className="form-control bg-secondary bg-opacity-25 text-white border-secondary"
+                      min="1"
+                      max={Number(productoSeleccionado.stock) || 1}
+                      value={cantidadCarrito}
+                      onChange={(e) => setCantidadCarrito(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="d-flex gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-outline-light w-50"
+                      onClick={() => setModalCarritoAbierto(false)}
+                    >
+                      Cancelar
+                    </button>
+                    <button type="submit" className="btn btn-primary w-50 fw-bold">
+                      <i className="fa-solid fa-cart-plus me-2"></i>
+                      Agregar al carrito
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal de actualizar datos pa q sea mas funcional echeeeeeeeeeeeeeeeeeeeee*/}
       <div className={`modal fade ${modalAbierto ? 'show d-block' : ''}`} tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.8)' }}>

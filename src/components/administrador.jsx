@@ -117,7 +117,7 @@ export default function Administrador() {
           </div>
 
           {/* Empleado, Administrador */}
-          <div className="admin-card" data-roles="Empleado,Administrador" onClick={() => window.location.href='./gestion_productos.html'}>
+          <div className="admin-card" data-roles="Empleado,Administrador" onClick={() => navigate('/gestion_productos')}>
             <i className="fa-solid fa-boxes"></i>
             <h3>Gestión de Productos</h3>
             <p>Agregar, editar, eliminar productos y gestionar inventario</p>
