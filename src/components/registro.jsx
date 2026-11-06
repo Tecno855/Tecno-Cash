@@ -7,7 +7,7 @@ export default function Registro() {
   const navigate = useNavigate();
   const API_URL = "http://localhost:3000";
 
-  // estos son los estados popo
+  // estos son los estados 
   const [nombre, setNombre] = useState('');
   const [fecha, setFecha] = useState('');
   const [tipo, setTipo] = useState('');
@@ -69,7 +69,7 @@ export default function Registro() {
     setMensajeError('');
 
     try {
-      // 1. Obtener la lista actual de usuarios de la API que diego lo pidio igual esto es con el get
+      // 1. Obtener la lista actual de usuarios de la API 
       const responseGet = await fetch(`${API_URL}/usuarios`);
 
       if (!responseGet.ok) {
@@ -89,7 +89,7 @@ export default function Registro() {
         return;
       }
 
-      // 3. Validar duplicados de documento por q lo mismo
+      // 3. Validar duplicados de documento 
       const documentoExiste = clientes.find(
         cliente => cliente.documento && String(cliente.documento) === String(doc.trim())
       );
@@ -100,7 +100,7 @@ export default function Registro() {
         return;
       }
 
-      // 4. Encriptar contraseña y armar el objeto :)))
+      // 4. Encriptar contraseña y armar el objeto 
       const passHash = await encriptarPassword(pass);
 
       const nuevoCliente = {
@@ -117,7 +117,7 @@ export default function Registro() {
         ruta: '../index.html'
       };
 
-      // 5. Enviar el nuevo registro a la API mediante POST todo esto es simulado popo
+      // 5. Enviar el nuevo registro a la API mediante POST 
       const responsePost = await fetch(`${API_URL}/usuarios`, {
         method: "POST",
         headers: {

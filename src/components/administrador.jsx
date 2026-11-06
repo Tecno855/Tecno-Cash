@@ -59,9 +59,7 @@ export default function Administrador() {
 
   return (
     <>
-      {/* =========================================================
-         NAVBAR ACTUALIZADO (Coherente con la vista del cliente)
-         ========================================================= */}
+      {/* NAVBAR ACTUALIZADO (Coherente con la vista del cliente) */}
       <nav>
         <div className="logo">
           <Link to="/">
@@ -121,6 +119,13 @@ export default function Administrador() {
             <i className="fa-solid fa-boxes"></i>
             <h3>Gestión de Productos</h3>
             <p>Agregar, editar, eliminar productos y gestionar inventario</p>
+          </div>
+
+          {/* Administrador */}
+          <div className="admin-card" data-roles="Administrador" onClick={() => navigate('/gestion_ventas')}>
+            <i className="fa-solid fa-chart-line"></i>
+            <h3>Gestión de Ventas</h3>
+            <p>Ver todas las ventas realizadas</p>
           </div>
 
           {/* Domiciliario */}

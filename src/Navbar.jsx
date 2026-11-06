@@ -1,10 +1,10 @@
 <nav>
   <div className="logo">
-    <img src="./Imagenes/Logo Tecno Cash.jpeg" height="60px">
+    <img src="./Imagenes/Logo Tecno Cash.jpeg" height="60px"/>
   </div>
   <div className="search-wrap">
     <span><i class="fa-solid fa-magnifying-glass"></i></span>
-    <input type="text" id="search-input" placeholder="Busca los productos" oninput="buscarProductos()" autocomplete="off">
+    <input type="text" id="search-input" placeholder="Busca los productos" oninput="buscarProductos()" autocomplete="off"/>
     <div id="search-dropdown" class="search-dropdown"></div>
   </div>
   <div className="nav-icons">

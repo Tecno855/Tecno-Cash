@@ -157,7 +157,7 @@ export default function Catalogo() {
   };
 
   // Guardar el producto en localStorage para que aparezca en la página del carrito
-  const agregarAlCarrito = (e) => {
+ const agregarAlCarrito = (e) => {
     e.preventDefault();
 
     if (!productoSeleccionado) return;
@@ -175,9 +175,12 @@ export default function Catalogo() {
       return;
     }
 
+    // Usar clave general fija
+    const CLAVE_CARRITO = "tecnocash_cart";
+
     let carrito = [];
     try {
-      carrito = JSON.parse(localStorage.getItem("tecnocash_cart") || "[]");
+      carrito = JSON.parse(localStorage.getItem(CLAVE_CARRITO) || "[]");
       if (!Array.isArray(carrito)) carrito = [];
     } catch {
       carrito = [];
@@ -190,7 +193,7 @@ export default function Catalogo() {
 
     const cantidadActual = Number(productoEnCarrito?.cantidad) || 0;
     if (cantidadActual + cantidad > stockDisponible) {
-      alert(`Ya tienes ${cantidadActual} unidades en el carrito. Solo puedes agregar ${Math.max(0, stockDisponible - cantidadActual)} más.`);
+      alert(`Ya tienes ${cantidadActual} unidades en el carrito.`);
       return;
     }
 
@@ -209,7 +212,9 @@ export default function Catalogo() {
       });
     }
 
-    localStorage.setItem("tecnocash_cart", JSON.stringify(carrito));
+    // Guardar en la clave general
+    localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito));
+
     setModalCarritoAbierto(false);
     setProductoSeleccionado(null);
     setCantidadCarrito(1);
@@ -240,22 +245,22 @@ export default function Catalogo() {
   });
 
   return (
-    <div className="bg-dark text-light min-vh-100 d-flex flex-column">
-      {/* Navbar con Bootstrap  por q lo pidio diego*/}
-      <nav className="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary px-3 py-2 sticky-top">
+    <div className="bg-black text-light min-vh-100 d-flex flex-column">
+      {/* Navbar con Bootstrap */}
+      <nav className="navbar navbar-expand-lg navbar-black bg-black border-bottom border-secondary px-3 py-2 sticky-top">
         <div className="container-fluid d-flex justify-content-between align-items-center">
           <a className="navbar-brand m-0" href="/">
             <img src="/Imagenes/Logo%20Tecno%20Cash.jpeg" height="45" className="rounded-2" alt="Logo" />
           </a>
           
-          <div className="search-wrap flex-grow-1 mx-3" style={{ maxWidth: '400px' }}>
+          <div className="search-wrap flex-grow-1 mx-3" style={{ maxWidth: '800px' }}>
             <div className="input-group">
               <span className="input-group-text bg-secondary border-0 text-white">
                 <i className="fa-solid fa-magnifying-glass"></i>
               </span>
               <input 
                 type="text" 
-                className="form-control bg-dark text-white border-0 shadow-none" 
+                className="form-control bg-black text-white border-0 shadow-none" 
                 placeholder="Busca en el catálogo..." 
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
@@ -301,13 +306,13 @@ export default function Catalogo() {
         </div>
       </nav>
 
-      {/* Contenido principal del Catálogo por q toca */}
+      {/* Contenido principal del Catálogo */}
       <div className="container py-5 flex-grow-1">
-        {/* Cabecera de la tienda  osea daaa*/}
+        {/* Cabecera de la tienda*/}
         <div className="row mb-4 align-items-center">
           <div className="col-12 col-md-6">
             <h1 className="fw-bold text-white display-6 mb-1">Catálogo de Productos</h1>
-            <p className="text-muted m-0">Explora nuestra selección exclusiva de tecnología y audio</p>
+            <p className="text-white m-0">Explora nuestra selección exclusiva de tecnología y audio</p>
           </div>
           <div className="col-12 col-md-6 text-md-end mt-3 mt-md-0">
             <div className="btn-group flex-wrap" role="group">
@@ -344,7 +349,7 @@ export default function Catalogo() {
               <p>{errorCarga}</p>
             </div>
           ) : productosFiltrados.length === 0 ? (
-            <div className="col-12 text-center py-5 text-muted">
+            <div className="col-12 text-center py-5 text-white">
               <i className="fa-solid fa-box-open fs-1 mb-3"></i>
               <p>No se encontraron productos en esta categoría.</p>
             </div>
@@ -392,45 +397,38 @@ export default function Catalogo() {
         </div>
       </div>
 
-      {/* Footer idéntico al del index (Redes, Mapa y Ayuda)por q si no queda to feo como carlitos */}
-      <footer className="bg-dark text-white py-5 border-top border-secondary mt-auto">
+      {/* Footer idéntico al del index (Redes, Mapa y Ayuda) */}
+      <footer className="py-5 text-white">
         <div className="container">
-          <div className="row g-4 align-items-start">
+          <div className="row g-4">
             <div className="col-12 col-md-4">
               <h4 className="fw-bold mb-3 fs-6 text-uppercase">Síguenos</h4>
               <div className="d-flex flex-column gap-2">
-                <a href="https://whatsapp.com/channel/0029VbBy3LC9Gv7LvocQv733" target="_blank" rel="noopener noreferrer" className="btn btn-outline-success btn-sm text-start d-flex align-items-center gap-2">
-                  <img src="/Imagenes/whatsapp.webp" width="20" height="20" className="rounded object-fit-contain" alt="WhatsApp" /> 
-                  <span>WhatsApp</span>
+                <a href="https://whatsapp.com" target="_blank" rel="noopener noreferrer" className="btn btn-outline-light btn-sm text-start">
+                  <img src="/Imagenes/whatsapp.webp" height="40" className="me-2 rounded" alt="WA" /> WhatsApp
                 </a>
-                <a href="https://www.instagram.com/somoslunek?igsh=MThkZHc1dTk4c3Zkbg==" target="_blank" rel="noopener noreferrer" className="btn btn-outline-danger btn-sm text-start d-flex align-items-center gap-2">
-                  <img src="/Imagenes/instagram.avif" width="20" height="20" className="rounded object-fit-contain" alt="Instagram" /> 
-                  <span>Instagram</span>
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="btn btn-outline-light btn-sm text-start">
+                  <img src="/Imagenes/instagram.avif" height="40" className="me-2 rounded" alt="IG" /> Instagram
                 </a>
-                <a href="https://www.tiktok.com/@somoslunek?_r=1&_t=ZS-977hxJdzymQ" target="_blank" rel="noopener noreferrer" className="btn btn-outline-light btn-sm text-start d-flex align-items-center gap-2">
-                  <img src="/Imagenes/tiktok.jpg" width="20" height="20" className="rounded object-fit-contain" alt="TikTok" /> 
-                  <span>TikTok</span>
+                <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" className="btn btn-outline-light btn-sm text-start">
+                  <img src="/Imagenes/tiktok.jpg" height="40" className="me-2 rounded" alt="TT" /> TikTok
                 </a>
               </div>
             </div>
 
             <div className="col-12 col-md-4">
               <h4 className="fw-bold mb-3 fs-6 text-uppercase"><i className="fa-solid fa-location-dot me-2 text-danger"></i>Ubicación</h4>
-              <iframe src="https://www.google.com/maps/embed?pb=!3m2!1ses-419!2sco!4v1786226627997!5m2!1ses-419!2sco!6m8!1m7!1s_CKVzYCTH5wWKMx1BpajIQ!2m2!1d4.60439794386406!2d-74.18991955041412!3f59.98820884016945!4f6.684295832828923!5f0.7820865974627469" width="100%" height="160" className="rounded border-0" allowFullScreen="" loading="lazy" title="Ubicación tienda"></iframe>
-              <p className="small text-muted mt-2 mb-0">Tienda en físico</p>
+              <iframe src="https://www.google.com/maps/embed?pb=!3m2!1ses-419!2sco!4v1786226627997!5m2!1ses-419!2sco!6m8!1m7!1s_CKVzYCTH5wWKMx1BpajIQ!2m2!1d4.60439794386406!2d-74.18991955041412!3f59.98820884016945!4f6.684295832828923!5f0.7820865974627469" width="100%" height="160" className="rounded border-0" allowFullScreen="" loading="lazy" title="Tienda"></iframe>
             </div>
 
             <div className="col-12 col-md-4 d-flex flex-column gap-2">
-              <h4 className="fw-bold mb-3 fs-6 text-uppercase">Políticas y Ayuda</h4>
-              <div className="small text-muted mb-1">Políticas de privacidad</div>
-              <button className="btn btn-outline-secondary btn-sm text-start text-white">Exportar PDF</button>
-              <div className="small text-muted mb-1 mt-1">Términos y condiciones</div>
-              <button className="btn btn-outline-secondary btn-sm text-start text-white">Exportar PDF</button>
-              <a href="./Paginas/comentarios.html" className="btn btn-warning btn-sm fw-bold text-dark mt-2">Deja Tu Queja y Comentario</a>
+              <h4 className="fw-bold mb-3 fs-6 text-uppercase">Información y Ayuda</h4>
+              <button className="btn btn-outline-light btn-sm text-start ">Exportar Políticas de privacidad PDF</button>
+              <button className="btn btn-outline-light btn-sm text-start ">Exportar Términos y condiciones PDF</button>
+              <a href="./Paginas/comentarios.html" className=" py-3 btn btn-outline-light btn-sm fw-bold text-strat mt-2 ">Deja Tu Queja y Comentario</a>
             </div>
           </div>
-          
-          <div className="text-center text-muted border-top border-secondary mt-4 pt-3 small">
+          <div className="text-center text-white border-top border-secondary mt-4 pt-3 small">
             Derechos de autor: Tecno Cash
           </div>
         </div>
@@ -522,7 +520,7 @@ export default function Catalogo() {
         </div>
       )}
 
-      {/* Modal de actualizar datos pa q sea mas funcional echeeeeeeeeeeeeeeeeeeeee*/}
+      {/* Modal de actualizar datos pa q sea mas funcional*/}
       <div className={`modal fade ${modalAbierto ? 'show d-block' : ''}`} tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.8)' }}>
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content bg-dark text-white border-secondary shadow-lg">

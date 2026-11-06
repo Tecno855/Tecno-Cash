@@ -27,7 +27,7 @@ export default function GestionClientes() {
   const [busqueda, setBusqueda] = useState('');
   const [filtroRol, setFiltroRol] = useState('Todos');
 
-  // Sesión actual para mostrar el nombre y evitar que el admin se elimine a sí mismo por q donde no HAAAAAAAAAAAAAAAAAAAAAAAAHAHAHA
+  // Sesión actual para mostrar el nombre y evitar que el admin se elimine a sí mismo
   const sesion = JSON.parse(localStorage.getItem('tecnocash_session') || 'null');
 
   // READ: traer usuarios registrados
@@ -109,7 +109,7 @@ export default function GestionClientes() {
     }
   };
 
-  // DELETE: eliminar con confirmación se lo tengo que explicar o que socia?
+  // DELETE: eliminar con confirmación
   const eliminarUsuario = async (u) => {
     if (sesion && String(sesion.documento) === String(u.documento)) {
       Swal.fire({ icon: 'warning', title: 'Acción no permitida', text: 'No puedes eliminar tu propia cuenta mientras tienes la sesión activa.', ...swalOscuro });

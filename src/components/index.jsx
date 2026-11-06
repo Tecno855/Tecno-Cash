@@ -16,7 +16,7 @@ export default function Index() {
   const [comentarios, setComentarios] = useState([]);
   const [modalAbierto, setModalAbierto] = useState(false);
 
-  // Estados del formulario osea campos papi campos o lea mas bien
+  // Campos del formulario
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [correo, setCorreo] = useState('');
@@ -190,7 +190,7 @@ export default function Index() {
       </nav>
 
 <div className="page-body flex-grow-1">
-        {/* Carrusel :)) */}
+        {/* Carrusel */}
         <section className="container-fluid px-0 my-4" id="inicio">
           <div id="heroCarousel" className="carousel slide carousel-fade overflow-hidden shadow-lg" data-bs-ride="carousel">
             <div className="carousel-inner">
@@ -303,7 +303,7 @@ export default function Index() {
         </section>
       </div>
 
-      {/* Footer perfectamente visible al final y si lo pidio diego */}
+      {/* Footer perfectamente visible al final */}
       <footer className="py-5 text-white">
         <div className="container">
           <div className="row g-4">
@@ -340,7 +340,7 @@ export default function Index() {
         </div>
       </footer>
 
-      {/* Modal de actualizar datos  lo debo repetir quien lo pidio?*/}
+      {/* Modal de actualizar datos */}
       <div className={`modal fade ${modalAbierto ? 'show d-block' : ''}`} tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.8)' }}>
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content bg-dark text-white border-secondary shadow-lg">
