@@ -1,0 +1,183 @@
+ @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+.welcome-admin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(180deg, #1c2029, #12141a);
+  border: 1px solid var(--line);
+  border-radius: 50px;
+  padding: 8px 18px;
+  font-family: 'Inter', sans-serif;
+  box-shadow: var(--shadow-soft);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.welcome-admin:hover {
+  border-color: var(--accent-blue-soft);
+  box-shadow: 0 0 16px var(--accent-blue-soft);
+}
+
+.welcome-admin i {
+  color: var(--accent-blue);
+  font-size: 16px;
+}
+
+.welcome-admin span {
+  color: var(--text-mid);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.welcome-admin .admin-name {
+  font-weight: 700;
+  color: var(--text-hi);
+}
+
+.admin-container {
+  padding: 36px 40px 64px;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.admin-header h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--text-hi);
+  letter-spacing: 0.3px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+}
+
+.admin-header h1::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -10px;
+  width: 46px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-blue-soft));
+  box-shadow: 0 0 12px var(--accent-blue-soft);
+}
+
+.admin-header h1 i {
+  color: var(--accent-blue);
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 22px;
+}
+
+.admin-card {
+  background: linear-gradient(160deg, var(--surface-2) 0%, #12151c 100%);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  padding: 24px;
+  box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255,255,255,0.04);
+  transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s, background 0.25s;
+  cursor: pointer;
+}
+
+.admin-card:hover {
+  background: linear-gradient(160deg, var(--surface-3) 0%, #171b23 100%);
+  border-color: var(--accent-blue-soft);
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-deep), 0 0 0 1px var(--accent-blue-soft), 0 0 30px var(--accent-blue-soft);
+}
+
+.admin-card:hover h3,
+.admin-card:hover p,
+.admin-card:hover i {
+  color: var(--text-hi);
+}
+
+.admin-card i {
+  font-size: 32px;
+  color: var(--accent-blue);
+  margin-bottom: 16px;
+}
+
+.admin-card h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-hi);
+  margin-bottom: 8px;
+}
+
+.admin-card p {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: var(--text-low);
+  line-height: 1.4;
+}
+
+/* ===== RESPONSIVE PARA TABLET ===== */
+@media screen and (min-width: 601px) and (max-width: 768px) {
+  .admin-container {
+    padding: 28px 20px 48px;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+}
+
+/* ===== RESPONSIVE PARA CELULAR ===== */
+@media screen and (min-width: 320px) and (max-width: 600px) {
+  .admin-container {
+    padding: 20px 12px 40px;
+  }
+
+  .admin-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .admin-header h1 {
+    font-size: 1.3rem;
+  }
+
+  .welcome-admin {
+    width: 100%;
+    justify-content: center;
+    padding: 8px 14px;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .admin-card {
+    padding: 18px 14px;
+    border-radius: 20px;
+  }
+}
+
+/* ===== PANTALLAS GRANDES COMPUTADORES ===== */
+@media screen and (min-width: 769px) and (max-width: 1200px) {
+  .admin-container {
+    padding: 32px 24px 56px;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 18px;
+  }
+}
