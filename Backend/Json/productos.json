@@ -1,0 +1,74 @@
+{
+  "productos": [
+    {
+      "codigo": "PROD001",
+      "categoria": "celulares",
+      "idMarca": "001",
+      "imagen": "../Imagenes/producto 1.jpg",
+      "nombre": "Smartphone Pro Max 256GB",
+      "descripcion": "Smartphone de alta calidad",
+      "precio": 1299000,
+      "stock": 15,
+      "id": "GxytbHVv5m0"
+    },
+    {
+      "codigo": "PROD002",
+      "categoria": "accesorios",
+      "idMarca": "002",
+      "imagen": "../Imagenes/producto 2.webp",
+      "nombre": "Audífonos Inalámbricos ANC",
+      "descripcion": "Audífonos inalámbricos con cancelación de ruido",
+      "precio": 189000,
+      "stock": 32,
+      "id": "EDOBXuITKSk"
+    },
+    {
+      "codigo": "PROD003",
+      "categoria": "tablets",
+      "idMarca": "003",
+      "imagen": "../Imagenes/prducto 3.jfif",
+      "nombre": "Tablet 10 pulgadas 128GB",
+      "descripcion": "Tablet de gran pantalla",
+      "precio": 890000,
+      "stock": 8,
+      "id": "XFfrdMuzYNQ"
+    },
+    {
+      "codigo": "PROD004",
+      "categoria": "accesorios",
+      "idMarca": "004",
+      "imagen": "../Imagenes/producto 4.jfif",
+      "nombre": "Cargador Rápido 65W USB-C",
+      "descripcion": "Cargador de carga rápida",
+      "precio": 79000,
+      "stock": 45,
+      "id": "5nuhyUZutcA"
+    },
+    {
+      "codigo": "0090",
+      "categoria": "celulares",
+      "idMarca": "001",
+      "imagen": "../Imagenes/10.jfif",
+      "nombre": "Celulares",
+      "descripcion": "mmmmm",
+      "precio": 22000,
+      "stock": 0,
+      "estado": "agotado",
+      "id": "UcDq8Kzx6hk"
+    },
+    {
+      "codigo": "PROD007",
+      "categoria": "accesorios",
+      "idMarca": "001",
+      "imagen": "../Imagenes/10.jfif",
+      "nombre": "batman",
+      "descripcion": "Soy Batman",
+      "precio": 350000,
+      "stock": 3,
+      "estado": "disponible",
+      "id": "LYa8sJJ"
+    }
+  ],
+  "carritos": [],
+  "$schema": "./node_modules/json-server/schema.json"
+}

@@ -1,0 +1,179 @@
+/* ===== ESTILOS CORREGIDOS PARA EL MODAL DE ACTUALIZAR DATOS ===== */
+#modal-datos {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(6, 7, 10, 0.75);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+#form-datos {
+  background: linear-gradient(160deg, var(--surface-2) 0%, #12151c 100%);
+  border: 1px solid var(--line-strong);
+  padding: 35px 30px;
+  border-radius: var(--border-radius-lg);
+  width: 100%;
+  max-width: 600px; /* Ampliado un poco para acomodar mejor los campos */
+  box-shadow: var(--shadow-deep), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  position: relative;
+  box-sizing: border-box;
+  animation: modalFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#cerrar-datos {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: linear-gradient(180deg, #1c2029, #12141a);
+  border: 1px solid var(--line);
+  color: var(--text-mid);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-default);
+  box-shadow: var(--shadow-soft);
+}
+
+#cerrar-datos:hover {
+  color: var(--text-hi);
+  border-color: var(--accent-blue-soft);
+  background: var(--surface-3);
+  box-shadow: 0 0 12px var(--accent-blue-soft);
+}
+
+#form-datos h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-hi);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#form-datos h2 i {
+  color: var(--accent-blue);
+  font-size: 1.2rem;
+}
+
+#form-datos h2::after {
+  display: none;
+}
+
+#form-datos p {
+  font-size: 12.5px;
+  color: var(--text-low);
+  margin-bottom: 20px;
+}
+
+/* ===== CONTENEDOR DEL FORMULARIO EN GRID ===== */
+#form-actualizar-datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Dos columnas para aprovechar el espacio */
+  gap: 14px 16px;
+}
+
+/* Hacemos que algunos campos oquen el ancho completo si es necesario */
+#form-actualizar-datos .full-width,
+#form-actualizar-datos div:has(> input[type="email"]),
+#form-actualizar-datos div:has(> input[type="password"]) {
+  grid-column: span 2;
+}
+
+#form-actualizar-datos label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-primary);
+  font-weight: 500;
+  color: var(--text-mid);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#form-actualizar-datos input {
+  width: 100%;
+  padding: 11px 16px;
+  background: linear-gradient(180deg, #14171f, #0e1015);
+  border: 1px solid var(--line);
+  border-radius: var(--border-radius-sm);
+  color: var(--text-hi);
+  font-size: 13.5px;
+  font-family: var(--font-primary);
+  box-sizing: border-box;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+
+#form-actualizar-datos input::placeholder {
+  color: var(--text-low);
+}
+
+#form-actualizar-datos input:focus {
+  border-color: var(--accent-blue-soft);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(79, 141, 253, 0.12);
+}
+
+/* Botón de guardar ocupando todo el ancho inferior */
+#guardar-datos {
+  grid-column: span 2;
+  margin-top: 10px;
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(150deg, var(--accent-blue), var(--accent-violet));
+  color: #fefeff;
+  border: none;
+  border-radius: var(--border-radius-sm);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 10px 25px rgba(79, 141, 253, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+#guardar-datos:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(139, 108, 255, 0.45);
+}
+
+/* Responsive para celulares */
+@media screen and (max-width: 600px) {
+  #form-actualizar-datos {
+    grid-template-columns: 1fr; /* Una sola columna en pantallas pequeñas */
+  }
+  #form-actualizar-datos .full-width,
+  #guardar-datos {
+    grid-column: span 1;
+  }
+}

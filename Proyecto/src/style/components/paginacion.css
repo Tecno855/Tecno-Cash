@@ -1,0 +1,47 @@
+/* Barra de paginación compartida (componente Paginacion). Usa los colores de cada pantalla si existen. */
+.tcp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 4px 4px;
+  margin-top: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.tcp-info { font-size: 13px; color: var(--text-mid, #a0aabe); }
+.tcp-info strong { color: var(--text-hi, #f3f4f7); font-weight: 600; }
+
+.tcp-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.tcp-nav button {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  background: var(--surface-2, rgba(255, 255, 255, 0.05));
+  color: var(--text-hi, #f3f4f7);
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+.tcp-nav button:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.4); }
+.tcp-nav button.is-current { background: #fff; color: #000; border-color: #fff; font-weight: 600; }
+.tcp-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+.tcp-dots { padding: 0 4px; color: var(--text-mid, #a0aabe); }
+
+.tcp-size { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-mid, #a0aabe); }
+.tcp-size select {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  background: #171b23;
+  color: #f3f4f7;
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .tcp-pager { justify-content: center; }
+}

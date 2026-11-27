@@ -1,0 +1,218 @@
+/* CONTENEDOR TIPO OVERLAY (FONDO OSCURO) */
+.modal-editar {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.88);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(4px);
+}
+
+/* CLASE PARA MOSTRAR EL MODAL MEDIANTE JAVASCRIPT */
+.modal-editar.active {
+  display: flex;
+}
+
+/* CAJA PRINCIPAL DEL MODAL */
+#modal-editar .modal-box {
+  background: #000000;
+  border: 1px solid #ffffff;
+  border-radius: 16px;
+  padding: 28px;
+  width: 90%;
+  max-width: 550px;
+  max-height: 90vh; /* Limita la altura al 90% de la pantalla */
+  overflow-y: auto;  /* Agrega barra de desplazamiento interna */
+  position: relative;
+  box-shadow: 0 8px 32px rgba(255, 255, 255, 0.05); 
+}
+
+/* Personalización de la barra de scroll del modal */
+#modal-editar .modal-box::-webkit-scrollbar {
+  width: 6px;
+}
+
+#modal-editar .modal-box::-webkit-scrollbar-thumb {
+  background: #ffffff;
+  border-radius: 10px;
+}
+
+
+/* BOTÓN X PARA CERRAR */
+.modal-editar .close-btn {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.modal-editar .close-btn:hover {
+  color: #ff4444;
+}
+
+/* CABECERA DEL MODAL DE EDICIÓN */
+.modal-editar .modal-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #ffffff;
+}
+
+.modal-editar .modal-header .ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #000000;
+  border: 1px solid #ffc107;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffc107;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.modal-editar .modal-header h2 {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.modal-editar .modal-header .sub {
+  color: #a0a0a0;
+  font-size: 12px;
+  margin: 3px 0 0 0;
+}
+
+/* ESTRUCTURA DEL FORMULARIO Y CAMPOS (GENÉRICO) */
+.form-editar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-editar .mfield {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-editar .mfield label {
+  font-size: 11px;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+/* ESTILOS DE TODOS LOS INPUTS, SELECTS Y TEXTAREAS */
+.form-editar .mfield input,
+.form-editar .mfield select,
+.form-editar .mfield textarea {
+  width: 100%;
+  padding: 10px 14px;
+  background: #000000;
+  border: 1px solid #ffffff;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-editar .mfield textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+/* ENFOCAR CAMPO (FOCUS) */
+.form-editar .mfield input:focus,
+.form-editar .mfield select:focus,
+.form-editar .mfield textarea:focus {
+  border-color: #ffc107;
+  box-shadow: 0 0 5px rgba(255, 193, 7, 0.3);
+}
+
+/* CAMPOS DESHABILITADOS O DE SOLO LECTURA (READONLY) */
+.form-editar .mfield input[readonly],
+.form-editar .mfield textarea[readonly],
+.form-editar .mfield input:disabled,
+.form-editar .mfield select:disabled {
+  background-color: #1a1a1a;
+  color: #888888;
+  border-color: #444444;
+  cursor: not-allowed;
+}
+
+/* BOTONES DE ACCIÓN DEL FORMULARIO */
+.form-editar .modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.form-editar .btn-guardar-edit {
+  flex: 1;
+  padding: 11px;
+  background: transparent;
+  border: 1px solid #ffc107;
+  color: #ffc107;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.form-editar .btn-guardar-edit:hover {
+  background: #ffc107;
+  color: #000000;
+}
+
+.form-editar .btn-cancelar-edit {
+  flex: 1;
+  padding: 11px;
+  background: transparent;
+  border: 1px solid #ff4444;
+  color: #ff4444;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.form-editar .btn-cancelar-edit:hover {
+  background: #ff4444;
+  color: #ffffff;
+}
+
+/* ADAPTACIÓN PARA DISPOSITIVOS MÓVILES */
+@media screen and (max-width: 600px) {
+  .modal-editar .modal-box {
+    padding: 20px 16px;
+  }
+
+  .form-editar .modal-actions {
+    flex-direction: column;
+  }
+
+  .form-editar .btn-guardar-edit,
+  .form-editar .btn-cancelar-edit {
+    width: 100%;
+  }
+}

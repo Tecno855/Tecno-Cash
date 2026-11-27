@@ -1,0 +1,34 @@
+import React from 'react';
+import { Navigate } from 'react-router-dom';
+
+export default function ProtectedRoute({ roles, children }) {
+  let sesion = null;
+
+  try {
+    const sesionGeneral = JSON.parse(localStorage.getItem('tecnocash_session') || 'null');
+    const sesionEmpresa = JSON.parse(localStorage.getItem('sesionEmpresa') || 'null');
+    const sesionDomiciliario = JSON.parse(localStorage.getItem('sesionDomiciliario') || 'null');
+    const sesionProveedor = JSON.parse(localStorage.getItem('sesionProveedor') || 'null');
+
+    
+    if (roles?.includes('Domiciliario') && sesionDomiciliario) {
+      sesion = { ...sesionDomiciliario, rol: sesionDomiciliario.rol || 'Domiciliario' };
+    } else if (roles?.includes('Proveedor') && sesionProveedor) {
+      sesion = { ...sesionProveedor, rol: sesionProveedor.rol || 'Proveedor' };
+    } else if ((roles?.includes('Empresa Domiciliarios') || roles?.includes('Empresa Proveedor')) && sesionEmpresa) {
+      sesion = { ...sesionEmpresa, rol: sesionEmpresa.rol || 'Empresa Domiciliarios' };
+    } else if (sesionGeneral) {
+      sesion = sesionGeneral;
+    }
+  } catch {
+    sesion = null;
+  }
+
+  if (!sesion) return <Navigate to="/inicio_sesion" replace />;
+
+  if (roles && !roles.includes(sesion.rol)) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+}
