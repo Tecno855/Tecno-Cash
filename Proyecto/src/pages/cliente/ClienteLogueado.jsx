@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Swal from 'sweetalert2';
 import '../../style/cliente/portal_cliente.css';
 import { API_DB, apiFetch } from '../../services/api';
 import Footer from '../../components/Footer';
@@ -17,7 +18,7 @@ const NAV = [
   { id: 'chatbot', label: 'Ayuda y soporte', icon: 'fa-headset', kind: 'section' },
 ];
 
-export default function ClienteLogueado({ sesion }) {
+export default function ClienteLogueado({ sesion, onCerrarSesion }) {
   const navigate = useNavigate();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [perfilAbierto, setPerfilAbierto] = useState(false);
@@ -71,9 +72,44 @@ export default function ClienteLogueado({ sesion }) {
   }, []);
   const unidadesCarrito = carrito.reduce((sum, item) => sum + (Number(item.cantidad) || 0), 0);
 
-  const cerrarSesion = () => {
+  const cerrarSesion = async () => {
+    setPerfilAbierto(false);
+    setMenuAbierto(false);
+
+    const res = await Swal.fire({
+      background: '#171b23',
+      color: '#f4f6fb',
+      confirmButtonColor: '#4c8dff',
+      cancelButtonColor: '#2c3340',
+      title: '¿Cerrar sesión?',
+      text: 'Se cerrará tu sesión actual en Tecno Cash.',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, cerrar sesión',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+    });
+
+    if (!res.isConfirmed) return;
+
     localStorage.removeItem('tecnocash_session');
-    navigate('/', { replace: true });
+
+    await Swal.fire({
+      background: '#171b23',
+      color: '#f4f6fb',
+      title: 'Sesión cerrada',
+      text: 'Has salido de tu cuenta correctamente.',
+      icon: 'success',
+      timer: 1200,
+      showConfirmButton: false,
+    });
+
+    if (typeof onCerrarSesion === 'function') {
+      onCerrarSesion();
+    } else {
+      navigate('/', { replace: true });
+      window.location.reload();
+    }
   };
 
   const navegar = (item) => {

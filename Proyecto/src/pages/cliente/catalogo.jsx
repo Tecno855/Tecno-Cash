@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import Swal from 'sweetalert2';
 import Paginacion from '../../components/Paginacion';
 import { usePaginacion } from '../../hooks/usePaginacion';
 import { apiFetch } from '../../services/api';
@@ -99,23 +100,77 @@ export default function Catalogo() {
     }
   };
 
-  useEffect(() => {
+  const leerSesion = () => {
     const s = localStorage.getItem(SESSION_KEY);
-    if (s) {
-      try {
-        const u = JSON.parse(s);
-        const n = u.nombre || u.nombre_completo || u.nombres || "Cliente";
-        setUsuarioInfo({ nombre: n, avatar: n.charAt(0).toUpperCase() });
-        setSesion(u);
-      } catch { localStorage.removeItem(SESSION_KEY); }
+    if (!s) {
+      setSesion(null);
+      setUsuarioInfo({ nombre: '', avatar: '' });
+      return;
     }
+    try {
+      const u = JSON.parse(s);
+      const n = u.nombre || u.nombre_completo || u.nombres || "Cliente";
+      setUsuarioInfo({ nombre: n, avatar: n.charAt(0).toUpperCase() });
+      setSesion(u);
+    } catch {
+      localStorage.removeItem(SESSION_KEY);
+      setSesion(null);
+      setUsuarioInfo({ nombre: '', avatar: '' });
+    }
+  };
+
+  useEffect(() => {
+    leerSesion();
     cargarProductos();
     const interval = setInterval(() => cargarProductos(true), REFRESCO_MS);
-    const onVisibility = () => { if (document.visibilityState === 'visible') cargarProductos(true); };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        leerSesion();
+        cargarProductos(true);
+      }
+    };
     window.addEventListener('focus', onVisibility);
     document.addEventListener('visibilitychange', onVisibility);
-    return () => { clearInterval(interval); window.removeEventListener('focus', onVisibility); document.removeEventListener('visibilitychange', onVisibility); };
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onVisibility);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
+
+  const cerrarSesion = async () => {
+    const res = await Swal.fire({
+      background: '#171b23',
+      color: '#f4f6fb',
+      confirmButtonColor: '#4c8dff',
+      cancelButtonColor: '#2c3340',
+      title: '¿Cerrar sesión?',
+      text: 'Se cerrará tu sesión actual.',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, cerrar sesión',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+    });
+
+    if (!res.isConfirmed) return;
+
+    localStorage.removeItem(SESSION_KEY);
+    setSesion(null);
+    setUsuarioInfo({ nombre: '', avatar: '' });
+
+    await Swal.fire({
+      background: '#171b23',
+      color: '#f4f6fb',
+      title: 'Sesión cerrada',
+      text: 'Has salido de tu cuenta correctamente.',
+      icon: 'success',
+      timer: 1200,
+      showConfirmButton: false,
+    });
+
+    navigate('/');
+  };
 
   const agregarAlCarrito = (e) => {
     e.preventDefault();
@@ -155,7 +210,7 @@ export default function Catalogo() {
   const catActiva = categoria === 'todos' || categorias.includes(categoria) ? categoria : 'todos';
 
   const textoQ = busqueda.trim().toLowerCase();
-  const filtrados = activos.filter((p) => 
+  const filtrados = activos.filter((p) =>
     (!textoQ || [p.nombre, p.marca, p.codigo].some((c) => String(c ?? '').toLowerCase().includes(textoQ))) &&
     (catActiva === 'todos' || p.categoria === catActiva)
   );
@@ -166,30 +221,59 @@ export default function Catalogo() {
     <div className="bg-black text-light min-vh-100 d-flex flex-column">
       <nav className="navbar navbar-expand-lg navbar-black bg-black border-bottom border-secondary px-3 py-2 sticky-top">
         <div className="container-fluid d-flex justify-content-between align-items-center">
-          <Link className="navbar-brand m-0" to="/"><img src="/Imagenes/Logo%20Tecno%20Cash.jpeg" height="45" className="rounded-2" alt="Logo" /></Link>
+          <Link className="navbar-brand m-0" to="/">
+            <img src="/Imagenes/Logo%20Tecno%20Cash.jpeg" height="45" className="rounded-2" alt="Logo" />
+          </Link>
           <div className="search-wrap flex-grow-1 mx-3" style={{ maxWidth: '800px' }}>
             <div className="input-group">
               <span className="input-group-text bg-secondary border-0 text-white"><i className="fa-solid fa-magnifying-glass"></i></span>
-              <input type="text" className="form-control bg-black text-white border-0 shadow-none" placeholder="Busca en el catálogo..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoComplete="off" />
+              <input
+                type="text"
+                className="form-control bg-black text-white border-0 shadow-none"
+                placeholder="Busca en el catálogo..."
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                autoComplete="off"
+              />
             </div>
           </div>
           <div className="d-flex align-items-center gap-2">
             {!sesion ? (
               <div className="d-flex gap-2">
-                <button className="btn btn-outline-light btn-sm rounded-pill px-3" onClick={() => navigate('/registro')}><i className="fa-solid fa-user-plus"></i> Registrarse</button>
-                <button className="btn btn-primary btn-sm rounded-pill px-3" onClick={() => navigate('/inicio_sesion')}><i className="fa-solid fa-user-check"></i> Entrar</button>
+                <button type="button" className="btn btn-outline-light btn-sm rounded-pill px-3" onClick={() => navigate('/registro')}>
+                  <i className="fa-solid fa-user-plus"></i> Registrarse
+                </button>
+                <button type="button" className="btn btn-primary btn-sm rounded-pill px-3" onClick={() => navigate('/inicio_sesion')}>
+                  <i className="fa-solid fa-user-check"></i> Entrar
+                </button>
               </div>
             ) : (
               <div className="d-flex align-items-center gap-2">
                 <div className="user-chip d-flex align-items-center gap-2 bg-secondary bg-opacity-25 px-2 py-1 rounded-pill">
-                  <div className="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style={{ width: 28, height: 28, fontSize: '12px' }}>{usuarioInfo.avatar}</div>
+                  <div className="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style={{ width: 28, height: 28, fontSize: '12px' }}>
+                    {usuarioInfo.avatar}
+                  </div>
                   <div className="welcome-text d-none d-sm-flex flex-column lh-1">
                     <span className="text-muted small" style={{ fontSize: '10px' }}>Bienvenido/a</span>
                     <span className="fw-bold text-white small" style={{ fontSize: '12px' }}>{usuarioInfo.nombre}</span>
                   </div>
                 </div>
-                <button className="btn btn-sm btn-outline-light rounded-circle" onClick={() => window.location.href = './Paginas/pedidos_cliente.html'} title="Mis pedidos"><i className="fa-solid fa-box-open"></i></button>
-                <button className="btn btn-sm btn-danger rounded-pill px-2" onClick={() => { localStorage.removeItem(SESSION_KEY); setSesion(null); }}><i className="fa-solid fa-right-from-bracket"></i></button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-light rounded-circle"
+                  onClick={() => navigate('/pedidos_cliente')}
+                  title="Mis pedidos"
+                >
+                  <i className="fa-solid fa-box-open"></i>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-danger rounded-pill px-2"
+                  onClick={cerrarSesion}
+                  title="Cerrar sesión"
+                >
+                  <i className="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+                </button>
               </div>
             )}
             <Link to="/carrito" className="text-white fs-5 ms-2"><i className="fa-solid fa-cart-shopping"></i></Link>

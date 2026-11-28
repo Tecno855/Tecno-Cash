@@ -23,8 +23,15 @@ const formatPagoMensual = (valor) => {
   }).format(numero);
 };
 
+const formatFechaIngreso = (valor) => {
+  if (!valor) return '—';
+  const texto = String(valor).slice(0, 10);
+  return texto;
+};
+
 const obtenerCargoUsuario = (u) => u?.cargo ?? u?.puesto ?? '';
 const obtenerPagoUsuario = (u) => u?.salario ?? u?.pago_mensual ?? u?.pagoMensual ?? '';
+const obtenerFechaIngreso = (u) => u?.fecha_ingreso ?? u?.fechaIngreso ?? '';
 
 export default function GestionClientes() {
   const [usuarios, setUsuarios] = useState([]);
@@ -62,7 +69,7 @@ export default function GestionClientes() {
     const coincideRol = filtroRol === 'Todos' || u.rol === filtroRol;
     const coincideTexto =
       !textoBusqueda ||
-      [u.nombre_completo, u.correo, u.documento, obtenerCargoUsuario(u)].some((campo) =>
+      [u.nombre_completo, u.correo, u.documento, obtenerCargoUsuario(u), obtenerFechaIngreso(u)].some((campo) =>
         String(campo ?? '').toLowerCase().includes(textoBusqueda)
       );
     return coincideRol && coincideTexto;
@@ -80,6 +87,7 @@ export default function GestionClientes() {
       estado: u.estado || 'Activo',
       cargo: obtenerCargoUsuario(u),
       salario: obtenerPagoUsuario(u),
+      fecha_ingreso: obtenerFechaIngreso(u) ? String(obtenerFechaIngreso(u)).slice(0, 10) : '',
     });
   };
 
@@ -90,7 +98,7 @@ export default function GestionClientes() {
     setForm((prev) => ({
       ...prev,
       [name]: value,
-      ...(name === 'rol' && value !== 'Empleado' ? { cargo: '', salario: '' } : {}),
+      ...(name === 'rol' && value !== 'Empleado' ? { cargo: '', salario: '', fecha_ingreso: '' } : {}),
     }));
   };
 
@@ -184,6 +192,7 @@ export default function GestionClientes() {
         nombre_completo: form.nombre_completo.trim(),
         cargo: esEmpleado ? cargoLimpio : null,
         salario: esEmpleado ? pagoNumero : null,
+        fecha_ingreso: esEmpleado && form.fecha_ingreso ? form.fecha_ingreso : null,
       };
 
       const res = await apiFetch(`/api/usuarios/${editando.id}`, {
@@ -307,6 +316,7 @@ export default function GestionClientes() {
     },
     { titulo: 'Cargo', render: (u) => obtenerCargoUsuario(u) || '—' },
     { titulo: 'Pago mensual', render: (u) => formatPagoMensual(obtenerPagoUsuario(u)) },
+    { titulo: 'Fecha ingreso', render: (u) => formatFechaIngreso(obtenerFechaIngreso(u)) },
     { titulo: 'Estado', render: (u) => <Badge estado={u.estado} /> },
   ];
 
@@ -343,7 +353,7 @@ export default function GestionClientes() {
             <FiltrosGestion
               busqueda={busqueda}
               onBusqueda={setBusqueda}
-              placeholder="Buscar por nombre, correo, documento o cargo"
+              placeholder="Buscar por nombre, correo, documento, cargo o fecha"
               selects={[{
                 value: filtroRol,
                 onChange: setFiltroRol,
@@ -415,29 +425,40 @@ export default function GestionClientes() {
               </div>
 
               {form.rol === 'Empleado' && (
-                <div className="two-col">
+                <>
+                  <div className="two-col">
+                    <div className="mfield">
+                      <label>Cargo</label>
+                      <input
+                        name="cargo"
+                        placeholder="Ej: Auxiliar de bodega"
+                        value={form.cargo || ''}
+                        onChange={handleChange}
+                      />
+                    </div>
+                    <div className="mfield">
+                      <label>Pago mensual</label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="any"
+                        name="salario"
+                        placeholder="Ej: 1500000"
+                        value={form.salario ?? ''}
+                        onChange={handleChange}
+                      />
+                    </div>
+                  </div>
                   <div className="mfield">
-                    <label>Cargo</label>
+                    <label>Fecha de ingreso</label>
                     <input
-                      name="cargo"
-                      placeholder="Ej: Auxiliar de bodega"
-                      value={form.cargo || ''}
+                      type="date"
+                      name="fecha_ingreso"
+                      value={form.fecha_ingreso || ''}
                       onChange={handleChange}
                     />
                   </div>
-                  <div className="mfield">
-                    <label>Pago mensual</label>
-                    <input
-                      type="number"
-                      min="1"
-                      step="any"
-                      name="salario"
-                      placeholder="Ej: 1500000"
-                      value={form.salario ?? ''}
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
+                </>
               )}
 
               <button type="submit" className="btn-modal">Guardar cambios</button>
