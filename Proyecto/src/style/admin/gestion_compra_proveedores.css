@@ -1,7 +1,4 @@
-/* =====================================================
-   TECNO CASH | CRUD COMPRAS Y ENTREGAS
-   Estilo alineado con el panel administrativo principal
-   ===================================================== */
+
 .tc-crud-page {
   min-width: 0;
   color: var(--adm-text, #eef0f4);

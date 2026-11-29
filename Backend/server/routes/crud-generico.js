@@ -1,6 +1,3 @@
-// CRUD genérico para tablas simples: describes la tabla una vez y obtienes
-// GET /api/<ruta>, GET /api/<ruta>/:id, POST, PATCH y DELETE.
-// Para conectar otra tabla solo agrega un bloque más en la lista TABLAS de abajo.
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { requiereRol } from '../middleware/auth.js';

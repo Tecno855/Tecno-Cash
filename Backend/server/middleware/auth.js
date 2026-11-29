@@ -63,6 +63,9 @@ export function requiereSesion(req, res, next) {
 
 export const requiereRol = (...roles) => (req, res, next) => {
   if (!req.sesion) return res.status(401).json({ error: 'Debes iniciar sesión.' });
-  if (!roles.includes(req.sesion.rol)) return res.status(403).json({ error: 'No tienes permiso para esta acción.' });
+  if (!roles.includes(req.sesion.rol)) {
+    console.log('403 bloqueado -> rol en token:', JSON.stringify(req.sesion.rol), '| roles permitidos:', roles);
+    return res.status(403).json({ error: 'No tienes permiso para esta acción.' });
+  }
   next();
 };

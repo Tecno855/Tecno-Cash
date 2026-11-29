@@ -1,36 +1,41 @@
 import React from 'react';
 import PanelPortal from '../../components/PanelUsuariosDP';
-import EvidenciaEntrega from './EvidenciaEntrega';
+import GestionAsignacionEntregas from './GestionAsignacionEntregas';
+import GestionEntregas from '../admin/GestionEntregas';
 
 const CONFIG = {
-  sessionKey: 'sesionDomiciliario',
+  sessionKey: 'tecnocash_session',
   rolPorDefecto: 'Domiciliario',
   nombrePanel: 'Panel Domicilios',
   nombrePortal: 'Portal de Domiciliario',
   estadoSidebar: 'Repartidor Activo',
   etiquetaMenu: 'Menú de domiciliario',
   eyebrow: 'ZONA DE REPARTIDOR',
-  textoBienvenida: 'Desde aquí puedes consultar las ventas asignadas, gestionar tus rutas, actualizar el estado de tus entregas y subir la evidencia fotográfica.',
+  textoBienvenida:
+    'Desde aquí puedes consultar las ventas asignadas, gestionar tus rutas, actualizar el estado de tus entregas y subir la evidencia fotográfica.',
   iconoBienvenida: 'fa-motorcycle',
   secciones: [
     {
       title: 'Operaciones de Reparto',
       items: [
         {
-          view: 'ventas', title: 'Gestión de Ventas', icon: 'fa-cash-register', valor: 'Ver', pista: 'pedidos y ventas',
-          detalle: 'Consulta las transacciones y pedidos listos para despacho.',
+          view: 'entregas',
+          title: 'Gestión de Entrega',
+          icon: 'fa-map-location-dot',
+          valor: 'Rutas',
+          pista: 'actualizar estados',
+          render: (volver) => <GestionAsignacionEntregas onVolver={volver} />,
+        },
+        {
+          view: 'evidencia',
+          title: 'Evidencia de Entrega',
+          icon: 'fa-camera',
+          valor: 'Fotos',
+          pista: 'comprobar entregas',
+          detalle: 'Sube el comprobante fotográfico de las entregas realizadas.',
           mensajeIcono: 'fa-info-circle',
-          mensaje: 'Módulo de ventas conectado para el repartidor. Aquí visualizarás el listado de ventas aprobadas pendientes por entregar.',
-        },
-        {
-          view: 'entregas', title: 'Gestión de Entrega', icon: 'fa-map-location-dot', valor: 'Rutas', pista: 'actualizar estados',
-          detalle: 'Administra las rutas asignadas y cambia el estado de los pedidos (En camino, Entregado, etc.).',
-          mensajeIcono: 'fa-truck-fast',
-          mensaje: 'Módulo de gestión de entregas activo. Aquí podrás actualizar el estatus operativo de cada paquete en ruta.',
-        },
-        {
-          view: 'evidencia', title: 'Evidencia de Entrega', icon: 'fa-camera', valor: 'Fotos', pista: 'comprobar entregas',
-          render: (volver) => <EvidenciaEntrega onVolver={volver} />,
+          mensaje: 'Selecciona una entrega para adjuntar su evidencia fotográfica.',
+          render: (volver) => <GestionEntregas onVolver={volver} />,
         },
       ],
     },

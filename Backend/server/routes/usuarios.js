@@ -16,7 +16,10 @@ router.get('/roles', requiereRol('Administrador'), ruta(async (_req, res) => {
 // LISTAR: el personal ve a todos; un cliente solo se ve a sí mismo
 router.get('/usuarios', requiereSesion, ruta(async (req, res) => {
   const soloMio = !ES_STAFF(req.sesion);
-  const [filas] = await pool.query(`${SQL_USUARIO} ${soloMio ? 'WHERE u.id_usuario = ?' : ''} ORDER BY u.id_usuario`, soloMio ? [req.sesion.id] : []);
+  const [filas] = await pool.query(
+    `${SQL_USUARIO} ${soloMio ? 'WHERE u.id_usuario = ?' : ''} ORDER BY u.id_usuario`,
+    soloMio ? [req.sesion.id] : []
+  );
   res.json(filas.map(formaUsuario));
 }));
 
@@ -24,7 +27,9 @@ router.get('/usuarios', requiereSesion, ruta(async (req, res) => {
 router.patch('/usuarios/:id', requiereSesion, ruta(async (req, res) => {
   const id = Number(req.params.id);
   const esAdmin = req.sesion.rol === 'Administrador';
-  if (!esAdmin && req.sesion.id !== id) throw new ErrorHttp(403, 'Solo puedes modificar tus propios datos.');
+  if (!esAdmin && req.sesion.id !== id) {
+    throw new ErrorHttp(403, 'Solo puedes modificar tus propios datos.');
+  }
 
   const b = req.body || {};
   const quiereClave = b.contrasena ?? b['contraseña'] ?? b.password;
@@ -43,15 +48,25 @@ router.patch('/usuarios/:id', requiereSesion, ruta(async (req, res) => {
     }
     if (b.correo !== undefined) {
       const correo = String(b.correo).trim().toLowerCase();
-      if (!emailValido(correo) || correo.length > 100) throw new ErrorHttp(400, 'Escribe un correo válido.', { campo: 'correo' });
-      const [dup] = await conn.query('SELECT 1 FROM persona WHERE LOWER(correo) = ? AND id_persona <> ? LIMIT 1', [correo, actual.id_persona]);
+      if (!emailValido(correo) || correo.length > 100) {
+        throw new ErrorHttp(400, 'Escribe un correo válido.', { campo: 'correo' });
+      }
+      const [dup] = await conn.query(
+        'SELECT 1 FROM persona WHERE LOWER(correo) = ? AND id_persona <> ? LIMIT 1',
+        [correo, actual.id_persona]
+      );
       if (dup.length) throw new ErrorHttp(409, 'Ese correo ya está registrado.', { campo: 'correo' });
       cambios.correo = correo;
     }
     if (b.documento !== undefined) {
       const documento = String(b.documento).trim();
-      if (!/^\d{6,20}$/.test(documento)) throw new ErrorHttp(400, 'El número de documento no es válido.', { campo: 'documento' });
-      const [dup] = await conn.query('SELECT 1 FROM persona WHERE numero_documento = ? AND id_persona <> ? LIMIT 1', [documento, actual.id_persona]);
+      if (!/^\d{6,20}$/.test(documento)) {
+        throw new ErrorHttp(400, 'El número de documento no es válido.', { campo: 'documento' });
+      }
+      const [dup] = await conn.query(
+        'SELECT 1 FROM persona WHERE numero_documento = ? AND id_persona <> ? LIMIT 1',
+        [documento, actual.id_persona]
+      );
       if (dup.length) throw new ErrorHttp(409, 'Ese documento ya está registrado.', { campo: 'documento' });
       cambios.numero_documento = documento;
     }
@@ -63,44 +78,109 @@ router.patch('/usuarios/:id', requiereSesion, ruta(async (req, res) => {
     if (esAdmin && b.estado !== undefined) {
       const estado = estadoBD(b.estado);
       if (!estado) throw new ErrorHttp(400, 'El estado no es válido.');
-      if (estado !== 'activo' && req.sesion.id === id) throw new ErrorHttp(400, 'No puedes desactivar tu propia cuenta.');
+      if (estado !== 'activo' && req.sesion.id === id) {
+        throw new ErrorHttp(400, 'No puedes desactivar tu propia cuenta.');
+      }
       cambios.estado = estado;
     }
 
     if (Object.keys(cambios).length) {
       const campos = Object.keys(cambios).map((c) => `${c} = ?`).join(', ');
-      await conn.query(`UPDATE persona SET ${campos} WHERE id_persona = ?`, [...Object.values(cambios), actual.id_persona]);
+      await conn.query(
+        `UPDATE persona SET ${campos} WHERE id_persona = ?`,
+        [...Object.values(cambios), actual.id_persona]
+      );
     }
 
     if (b.fecha_nacimiento !== undefined) {
       const f = String(b.fecha_nacimiento || '').trim();
-      if (f && (!/^\d{4}-\d{2}-\d{2}$/.test(f) || new Date(f) > new Date())) throw new ErrorHttp(400, 'La fecha de nacimiento no es válida.');
+      if (f && (!/^\d{4}-\d{2}-\d{2}$/.test(f) || new Date(f) > new Date())) {
+        throw new ErrorHttp(400, 'La fecha de nacimiento no es válida.');
+      }
       const idCliente = await asegurarCliente(conn, actual.id_persona);
       await conn.query('UPDATE cliente SET fecha_nacimiento = ? WHERE id_cliente = ?', [f || null, idCliente]);
     }
 
     // --- contraseña ---
     if (quiereClave !== undefined && quiereClave !== '') {
-      if (String(quiereClave).length < 6) throw new ErrorHttp(400, 'La contraseña debe tener al menos 6 caracteres.');
+      if (String(quiereClave).length < 6) {
+        throw new ErrorHttp(400, 'La contraseña debe tener al menos 6 caracteres.');
+      }
       await conn.query('UPDATE usuario SET password_hash = ? WHERE id_usuario = ?', [hashClave(quiereClave), id]);
     }
 
-    // --- rol funcional (solo administrador) ---
+    // --- rol funcional y datos de empleado (solo administrador) ---
+    const esEmpleadoFinal =
+      b.rol !== undefined
+        ? nombreRol(b.rol) === 'Empleado'
+        : nombreRol(actual.nombre_rol) === 'Empleado';
+
     if (esAdmin && b.rol !== undefined && nombreRol(b.rol) !== nombreRol(actual.nombre_rol)) {
       if (req.sesion.id === id) throw new ErrorHttp(400, 'No puedes cambiar tu propio rol.');
-      const [roles] = await conn.query('SELECT id_rol, nombre_rol FROM rol WHERE LOWER(nombre_rol) = ? LIMIT 1', [String(b.rol).trim().toLowerCase()]);
+      const [roles] = await conn.query(
+        'SELECT id_rol, nombre_rol FROM rol WHERE LOWER(nombre_rol) = ? LIMIT 1',
+        [String(b.rol).trim().toLowerCase()]
+      );
       if (!roles.length) throw new ErrorHttp(400, 'El rol no existe.');
       const nuevo = nombreRol(roles[0].nombre_rol);
 
       if (nombreRol(actual.nombre_rol) === 'Administrador') {
-        const [[{ total }]] = await conn.query("SELECT COUNT(*) AS total FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE LOWER(r.nombre_rol) = 'administrador'");
+        const [[{ total }]] = await conn.query(
+          "SELECT COUNT(*) AS total FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE LOWER(r.nombre_rol) = 'administrador'"
+        );
         if (total <= 1) throw new ErrorHttp(400, 'Debe existir al menos un administrador.');
       }
 
       await conn.query('UPDATE usuario SET id_rol = ? WHERE id_usuario = ?', [roles[0].id_rol, id]);
-      // Que el rol sea realmente funcional: cada rol necesita su fila de apoyo
-      if (nuevo === 'Cliente') await asegurarCliente(conn, actual.id_persona);
-      else await asegurarEmpleado(conn, actual.id_persona, nuevo);
+
+      if (nuevo === 'Cliente') {
+        await asegurarCliente(conn, actual.id_persona);
+      } else {
+        await asegurarEmpleado(conn, actual.id_persona, nuevo);
+      }
+
+      // Limpiar datos laborales cuando deja de ser Empleado (sin borrar la fila de empleado)
+      if (nuevo !== 'Empleado') {
+        await conn.query(
+          'UPDATE empleado SET cargo = NULL, salario = NULL, fecha_ingreso = NULL WHERE id_persona = ?',
+          [actual.id_persona]
+        );
+      }
+    }
+
+    // Guardar atributos específicos de EMPLEADO solo cuando el rol final sea Empleado
+    if (
+      esAdmin &&
+      esEmpleadoFinal &&
+      (b.cargo !== undefined || b.salario !== undefined || b.fecha_ingreso !== undefined)
+    ) {
+      await asegurarEmpleado(conn, actual.id_persona, 'Empleado');
+
+      const cargo =
+        b.cargo !== undefined ? String(b.cargo ?? '').trim() || null : actual.cargo ?? null;
+      const salario =
+        b.salario !== undefined && b.salario !== '' && b.salario !== null
+          ? Number(b.salario)
+          : actual.salario ?? null;
+      const fechaIngreso =
+        b.fecha_ingreso !== undefined && b.fecha_ingreso !== ''
+          ? String(b.fecha_ingreso).slice(0, 10)
+          : actual.fecha_ingreso
+            ? String(actual.fecha_ingreso).slice(0, 10)
+            : null;
+
+      if (!cargo) throw new ErrorHttp(400, 'El cargo es obligatorio para un empleado.');
+      if (salario === null || Number.isNaN(salario) || salario <= 0) {
+        throw new ErrorHttp(400, 'El salario / pago mensual debe ser mayor a 0.');
+      }
+      if (fechaIngreso && !/^\d{4}-\d{2}-\d{2}$/.test(fechaIngreso)) {
+        throw new ErrorHttp(400, 'La fecha de ingreso no es válida.');
+      }
+
+      await conn.query(
+        'UPDATE empleado SET cargo = ?, salario = ?, fecha_ingreso = ? WHERE id_persona = ?',
+        [cargo, salario, fechaIngreso, actual.id_persona]
+      );
     }
 
     const [[final]] = await conn.query(`${SQL_USUARIO} WHERE u.id_usuario = ?`, [id]);
@@ -113,17 +193,21 @@ router.patch('/usuarios/:id', requiereSesion, ruta(async (req, res) => {
 // ELIMINAR (solo administrador). Si ya tiene compras o comentarios no se borra: se inactiva para no perder el historial.
 router.delete('/usuarios/:id', requiereRol('Administrador'), ruta(async (req, res) => {
   const id = Number(req.params.id);
-  if (req.sesion.id === id) throw new ErrorHttp(400, 'No puedes eliminar tu propia cuenta mientras tienes la sesión activa.');
+  if (req.sesion.id === id) {
+    throw new ErrorHttp(400, 'No puedes eliminar tu propia cuenta mientras tienes la sesión activa.');
+  }
 
   const resultado = await transaccion(async (conn) => {
     const [[actual]] = await conn.query(`${SQL_USUARIO} WHERE u.id_usuario = ?`, [id]);
     if (!actual) throw new ErrorHttp(404, 'El usuario no existe.');
     if (nombreRol(actual.nombre_rol) === 'Administrador') {
-      const [[{ total }]] = await conn.query("SELECT COUNT(*) AS total FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE LOWER(r.nombre_rol) = 'administrador'");
+      const [[{ total }]] = await conn.query(
+        "SELECT COUNT(*) AS total FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE LOWER(r.nombre_rol) = 'administrador'"
+      );
       if (total <= 1) throw new ErrorHttp(400, 'Debe existir al menos un administrador.');
     }
     try {
-      await conn.query('DELETE FROM persona WHERE id_persona = ?', [actual.id_persona]); // borra usuario, cliente y empleado en cascada
+      await conn.query('DELETE FROM persona WHERE id_persona = ?', [actual.id_persona]);
       return { eliminado: true };
     } catch (error) {
       if (error.code !== 'ER_ROW_IS_REFERENCED_2') throw error;
@@ -132,9 +216,15 @@ router.delete('/usuarios/:id', requiereRol('Administrador'), ruta(async (req, re
   });
 
   if (!resultado.eliminado) {
-    // El intento fallido deja la transacción anterior revertida; se inactiva aparte
-    await pool.query("UPDATE persona SET estado = 'inactivo' WHERE id_persona = (SELECT id_persona FROM usuario WHERE id_usuario = ?)", [id]);
-    return res.json({ eliminado: false, inactivado: true, mensaje: 'El usuario tiene ventas o comentarios, así que se dejó Inactivo en lugar de eliminarlo.' });
+    await pool.query(
+      "UPDATE persona SET estado = 'inactivo' WHERE id_persona = (SELECT id_persona FROM usuario WHERE id_usuario = ?)",
+      [id]
+    );
+    return res.json({
+      eliminado: false,
+      inactivado: true,
+      mensaje: 'El usuario tiene ventas o comentarios, así que se dejó Inactivo en lugar de eliminarlo.',
+    });
   }
   res.json({ eliminado: true });
 }));

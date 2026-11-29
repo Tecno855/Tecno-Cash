@@ -7,7 +7,15 @@ import { sincronizarEstadoStock } from './productos.js';
 
 const router = Router();
 const personal = requiereRol('Administrador', 'Empleado');
-const ES_STAFF = (s) => ['Administrador', 'Empleado'].includes(s.rol);
+const gestoresEntregas = requiereRol(
+  'Administrador',
+  'Empleado',
+  'EmpresaDomiciliaria',
+  'Empresa Domiciliarios'
+);
+const ES_STAFF = (s) => ['Administrador', 'Empleado'].includes(s?.rol);
+const PUEDE_VER_Y_ASIGNAR = (s) =>
+  ['Administrador', 'Empleado', 'EmpresaDomiciliaria', 'Empresa Domiciliarios'].includes(s?.rol);
 
 const ENVIO = 15000; // mismo valor que muestra la tienda (src/components/cliente/utilidades.js)
 const MAX_PRODUCTOS_POR_PEDIDO = 50;
@@ -29,7 +37,6 @@ const SQL_DETALLES = `
   WHERE d.ven_codigo IN (?)
   ORDER BY d.dve_id`;
 
-// Misma forma que tenían las ventas del JSON (cliente, productos[], subtotal, envio, total, metodoPago...)
 function forma(f, detalles) {
   const subtotal = f.ven_precio_total;
   const total = subtotal + f.ven_envio;
@@ -55,11 +62,42 @@ function forma(f, detalles) {
     pagaCon: f.ven_con_cuanto_va_a_pagar || total,
     vueltas: f.ven_tipo_pago === 'Contraentrega' ? Math.max(0, f.ven_con_cuanto_va_a_pagar - total) : 0,
     estado: f.ven_estado,
-    // Hora fija al mediodía para que la zona horaria del navegador no cambie el día mostrado
     fecha: `${f.ven_fecha}T12:00:00`,
     domiciliario: f.dom_documento == null ? null : String(f.dom_documento),
   };
 }
+const soloDomiciliario = requiereRol('Domiciliario');
+
+async function documentoDomiciliario(conn, idUsuario) {
+  const [[r]] = await conn.query(
+    'SELECT p.numero_documento FROM usuario u JOIN persona p ON p.id_persona = u.id_persona WHERE u.id_usuario = ?',
+    [idUsuario],
+  );
+  if (!r) throw new ErrorHttp(401, 'Tu sesión ya no es válida. Inicia sesión de nuevo.');
+  return r.numero_documento;
+}
+
+// Entregas asignadas al domiciliario en sesión (las canceladas no se muestran)
+router.get('/mis-entregas', soloDomiciliario, ruta(async (req, res) => {
+  const doc = await documentoDomiciliario(pool, req.sesion.id);
+  res.json(await leerVentas(pool, "WHERE v.dom_documento = ? AND v.ven_estado <> 'Cancelada'", [doc]));
+}));
+
+// Marcar una entrega propia como completada
+router.patch('/mis-entregas/:id', soloDomiciliario, ruta(async (req, res) => {
+  const id = Number(req.params.id);
+  await transaccion(async (conn) => {
+    const doc = await documentoDomiciliario(conn, req.sesion.id);
+    const [[v]] = await conn.query('SELECT ven_estado, dom_documento FROM venta WHERE ven_codigo = ? FOR UPDATE', [id]);
+    if (!v || String(v.dom_documento) !== String(doc)) throw new ErrorHttp(404, 'Esa entrega no está asignada a ti.');
+    if (v.ven_estado === 'Cancelada') throw new ErrorHttp(409, 'Esta venta fue cancelada.');
+    if (v.ven_estado === 'Completada') throw new ErrorHttp(409, 'Esta entrega ya fue completada.');
+    await conn.query("UPDATE detalle_venta SET dve_estado = 'Completada' WHERE ven_codigo = ?", [id]);
+    await conn.query("UPDATE venta SET ven_estado = 'Completada' WHERE ven_codigo = ?", [id]);
+  });
+  const [venta] = await leerVentas(pool, 'WHERE v.ven_codigo = ?', [id]);
+  res.json(venta);
+}));
 
 async function leerVentas(conn, donde = '', params = []) {
   const [filas] = await conn.query(`${SQL_VENTAS} ${donde} ORDER BY v.ven_codigo ASC`, params);
@@ -73,7 +111,6 @@ async function leerVentas(conn, donde = '', params = []) {
   return filas.map((f) => forma(f, porVenta.get(f.ven_codigo) || []));
 }
 
-// Devuelve al inventario las unidades de una venta (al cancelarla o eliminarla)
 async function devolverStock(conn, idVenta) {
   const [dets] = await conn.query(
     "SELECT pro_codigo, SUM(dve_cantidad) AS cantidad FROM detalle_venta WHERE ven_codigo = ? AND dve_estado <> 'Cancelada' GROUP BY pro_codigo",
@@ -85,15 +122,21 @@ async function devolverStock(conn, idVenta) {
   await sincronizarEstadoStock(conn, dets.map((d) => d.pro_codigo));
 }
 
-// LISTAR: el personal ve todas las ventas; un cliente solo las suyas
+// LISTAR: personal y empresas domiciliarias ven las ventas; un cliente solo las suyas
 router.get('/ventas', requiereSesion, ruta(async (req, res) => {
-  if (ES_STAFF(req.sesion)) return res.json(await leerVentas(pool));
+  if (PUEDE_VER_Y_ASIGNAR(req.sesion)) return res.json(await leerVentas(pool));
   if (!req.sesion.idCliente) return res.json([]);
   res.json(await leerVentas(pool, 'WHERE v.id_cliente = ?', [req.sesion.idCliente]));
 }));
 
-// CREAR (compra desde la tienda): los precios y el stock se toman SIEMPRE de la base, no de lo que mande el navegador.
-// El descuento de inventario lo hace el disparador de detalle_venta.
+router.get('/domiciliarios', personal, ruta(async (req, res) => {
+  const [filas] = await pool.query(
+    'SELECT dom_documento AS documento, nombres, apellidos FROM domiciliario ORDER BY nombres',
+  );
+  res.json(filas);
+}));
+
+// CREAR (compra desde la tienda)
 router.post('/ventas', requiereRol('Cliente'), ruta(async (req, res) => {
   const b = req.body || {};
   const items = Array.isArray(b.productos) ? b.productos : [];
@@ -103,12 +146,10 @@ router.post('/ventas', requiereRol('Cliente'), ruta(async (req, res) => {
   const metodo = PAGOS[sinTildes(b.metodoPago)];
   if (!metodo) throw new ErrorHttp(400, 'Selecciona un método de pago válido (Nequi o Contraentrega).', { campo: 'metodoPago' });
 
-  // Une las líneas repetidas del mismo producto
   const pedido = new Map();
   for (const it of items) {
     const cantidad = Number(it.cantidad);
     if (!Number.isInteger(cantidad) || cantidad < 1) throw new ErrorHttp(400, 'Hay una cantidad no válida en el carrito.');
-    // Se identifica por id numérico o, si el carrito es antiguo (ids de json-server), por el código del producto
     const codigo = String(it.codigo ?? '').trim().toLowerCase();
     const clave = /^\d+$/.test(String(it.id ?? '')) ? `id:${Number(it.id)}` : `sku:${codigo}`;
     if (clave === 'sku:') throw new ErrorHttp(400, 'Un producto de tu carrito está desactualizado. Vacía el carrito y vuelve a agregarlo desde el catálogo.');
@@ -124,7 +165,6 @@ router.post('/ventas', requiereRol('Cliente'), ruta(async (req, res) => {
     if (!usuario) throw new ErrorHttp(401, 'Tu sesión ya no es válida. Inicia sesión de nuevo.');
     const idCliente = await asegurarCliente(conn, usuario.id_persona);
 
-    // Bloquea las filas de inventario de los productos comprados para que dos compras no gasten el mismo stock
     const lineas = [];
     for (const [clave, it] of pedido) {
       const [filas] = clave.startsWith('id:')
@@ -155,7 +195,6 @@ router.post('/ventas', requiereRol('Cliente'), ruta(async (req, res) => {
       [idCliente, metodo, ENVIO, pagaCon, usuario.nombres, usuario.apellidos],
     );
     for (const l of lineas) {
-      // El disparador descuenta del inventario y recalcula ven_precio_total
       await conn.query(
         `INSERT INTO detalle_venta (ven_codigo, pro_codigo, dve_cantidad, dve_precio, dve_subtotal, dve_estado)
          VALUES (?, ?, ?, ?, ?, 'En proceso')`,
@@ -170,8 +209,8 @@ router.post('/ventas', requiereRol('Cliente'), ruta(async (req, res) => {
   res.status(201).json(venta);
 }));
 
-// ACTUALIZAR (personal): estado, tipo de pago y con cuánto paga. Los productos y el total salen del detalle y no se editan.
-router.patch('/ventas/:id', personal, ruta(async (req, res) => {
+// ACTUALIZAR: asignación de domiciliario y gestión de ventas
+router.patch('/ventas/:id', gestoresEntregas, ruta(async (req, res) => {
   const id = Number(req.params.id);
   const b = req.body || {};
 
@@ -181,16 +220,32 @@ router.patch('/ventas/:id', personal, ruta(async (req, res) => {
 
     const cambios = {};
     if (b.metodoPago !== undefined) {
+      if (!ES_STAFF(req.sesion)) throw new ErrorHttp(403, 'No tienes permiso para cambiar el método de pago.');
       const m = PAGOS[sinTildes(b.metodoPago)];
       if (!m) throw new ErrorHttp(400, 'El tipo de pago no es válido (Nequi o Contraentrega).', { campo: 'metodoPago' });
       cambios.ven_tipo_pago = m;
     }
     if (b.pagaCon !== undefined) {
+      if (!ES_STAFF(req.sesion)) throw new ErrorHttp(403, 'No tienes permiso para cambiar el monto de pago.');
       const v = Math.round(Number(b.pagaCon));
       if (!Number.isFinite(v) || v < 0) throw new ErrorHttp(400, 'El valor con el que paga no es válido.', { campo: 'pagaCon' });
       cambios.ven_con_cuanto_va_a_pagar = v;
     }
+    if (b.domiciliario !== undefined) {
+      if (actual.ven_estado === 'Cancelada') {
+        throw new ErrorHttp(409, 'Una venta cancelada no se puede asignar a un domiciliario.');
+      }
+      if (b.domiciliario === null || b.domiciliario === '') {
+        cambios.dom_documento = null;
+      } else {
+        const doc = String(b.domiciliario).trim();
+        const [[dom]] = await conn.query('SELECT dom_documento FROM domiciliario WHERE dom_documento = ?', [doc]);
+        if (!dom) throw new ErrorHttp(404, 'El domiciliario no existe.', { campo: 'domiciliario' });
+        cambios.dom_documento = dom.dom_documento;
+      }
+    }
     if (b.estado !== undefined) {
+      if (!ES_STAFF(req.sesion)) throw new ErrorHttp(403, 'No tienes permiso para cambiar el estado de la venta.');
       const e = ESTADOS[sinTildes(b.estado)];
       if (!e) throw new ErrorHttp(400, 'El estado no es válido.', { campo: 'estado' });
       if (e !== actual.ven_estado) {
@@ -218,7 +273,7 @@ router.delete('/ventas/:id', requiereRol('Administrador'), ruta(async (req, res)
     const [[entrega]] = await conn.query('SELECT COUNT(*) AS n FROM entrega WHERE ven_codigo = ?', [id]);
     if (entrega.n > 0) throw new ErrorHttp(409, 'Esta venta tiene una entrega registrada, no se puede eliminar. Puedes cancelarla.');
     if (v.ven_estado !== 'Cancelada') await devolverStock(conn, id);
-    await conn.query('DELETE FROM venta WHERE ven_codigo = ?', [id]); // el detalle se borra en cascada
+    await conn.query('DELETE FROM venta WHERE ven_codigo = ?', [id]);
   });
   res.json({ eliminado: true });
 }));

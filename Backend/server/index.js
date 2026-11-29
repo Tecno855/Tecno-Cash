@@ -36,7 +36,7 @@ app.use('/api/auth', authRutas);
 app.use('/api/entregas', entregasRoutes);
 app.use('/api', usuariosRutas);
 app.use('/api', comentariosRutas);
-app.use('/api', proveedoresRutas);
+app.use('/api', proveedoresRutas); 
 app.use('/api', empresasRutas);
 app.use('/api', empresasDomiciliariasRutas);
 app.use('/api', productosRutas);

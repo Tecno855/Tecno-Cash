@@ -12,6 +12,8 @@ const ROLES_INICIALES = ['Administrador', 'Empleado', 'Cliente'];
 
 const swalOscuro = { background: '#171b23', color: '#f3f4f7' };
 
+const hoyISO = () => new Date().toISOString().slice(0, 10);
+
 const formatPagoMensual = (valor) => {
   if (valor === null || valor === undefined || valor === '') return '—';
   const numero = Number(valor);
@@ -25,8 +27,7 @@ const formatPagoMensual = (valor) => {
 
 const formatFechaIngreso = (valor) => {
   if (!valor) return '—';
-  const texto = String(valor).slice(0, 10);
-  return texto;
+  return String(valor).slice(0, 10);
 };
 
 const obtenerCargoUsuario = (u) => u?.cargo ?? u?.puesto ?? '';
@@ -62,22 +63,34 @@ export default function GestionClientes() {
     }
   };
 
-  useEffect(() => { cargarUsuarios(); }, []);
+  useEffect(() => {
+    cargarUsuarios();
+  }, []);
 
   const textoBusqueda = busqueda.trim().toLowerCase();
   const usuariosFiltrados = usuarios.filter((u) => {
     const coincideRol = filtroRol === 'Todos' || u.rol === filtroRol;
+    const esEmp = u.rol === 'Empleado';
     const coincideTexto =
       !textoBusqueda ||
-      [u.nombre_completo, u.correo, u.documento, obtenerCargoUsuario(u), obtenerFechaIngreso(u)].some((campo) =>
-        String(campo ?? '').toLowerCase().includes(textoBusqueda)
-      );
+      [
+        u.nombre_completo,
+        u.correo,
+        u.documento,
+        esEmp ? obtenerCargoUsuario(u) : '',
+        esEmp ? obtenerFechaIngreso(u) : '',
+      ].some((campo) => String(campo ?? '').toLowerCase().includes(textoBusqueda));
     return coincideRol && coincideTexto;
   });
-  const pag = usePaginacion(usuariosFiltrados, { porPaginaInicial: 10, reinicio: [textoBusqueda, filtroRol] });
+  const pag = usePaginacion(usuariosFiltrados, {
+    porPaginaInicial: 10,
+    reinicio: [textoBusqueda, filtroRol],
+  });
 
   const abrirEdicion = (u) => {
     setEditando(u);
+    const esEmp = u.rol === 'Empleado';
+    const fechaActual = esEmp ? obtenerFechaIngreso(u) : '';
     setForm({
       nombre_completo: u.nombre_completo || '',
       correo: u.correo || '',
@@ -85,9 +98,9 @@ export default function GestionClientes() {
       direccion: u.direccion || '',
       rol: u.rol || 'Cliente',
       estado: u.estado || 'Activo',
-      cargo: obtenerCargoUsuario(u),
-      salario: obtenerPagoUsuario(u),
-      fecha_ingreso: obtenerFechaIngreso(u) ? String(obtenerFechaIngreso(u)).slice(0, 10) : '',
+      cargo: esEmp ? obtenerCargoUsuario(u) : '',
+      salario: esEmp ? obtenerPagoUsuario(u) : '',
+      fecha_ingreso: fechaActual ? String(fechaActual).slice(0, 10) : '',
     });
   };
 
@@ -98,11 +111,22 @@ export default function GestionClientes() {
     setForm((prev) => ({
       ...prev,
       [name]: value,
-      ...(name === 'rol' && value !== 'Empleado' ? { cargo: '', salario: '', fecha_ingreso: '' } : {}),
+      ...(name === 'rol' && value !== 'Empleado'
+        ? { cargo: '', salario: '', fecha_ingreso: '' }
+        : name === 'rol' && value === 'Empleado' && !prev.fecha_ingreso
+          ? { fecha_ingreso: hoyISO() }
+          : {}),
     }));
   };
 
-  const solicitarDatosEmpleado = async (usuarioBase, cargoInicial = '', pagoInicial = '') => {
+  const solicitarDatosEmpleado = async (
+    usuarioBase,
+    cargoInicial = '',
+    pagoInicial = '',
+    fechaInicial = ''
+  ) => {
+    const fechaPorDefecto = fechaInicial ? String(fechaInicial).slice(0, 10) : hoyISO();
+
     const { value: datosEmpleado, isConfirmed } = await Swal.fire({
       title: 'Datos del empleado',
       html: `
@@ -118,7 +142,7 @@ export default function GestionClientes() {
             />
           </div>
           <div>
-            <label for="swal-pago" style="display:block;font-size:13px;margin-bottom:4px;">Pago mensual (COP)</label>
+            <label for="swal-pago" style="display:block;font-size:13px;margin-bottom:4px;">Salario / Pago mensual (COP)</label>
             <input
               id="swal-pago"
               type="number"
@@ -128,6 +152,16 @@ export default function GestionClientes() {
               style="margin:0;width:100%;box-sizing:border-box;"
               placeholder="Ej: 1500000"
               value="${String(pagoInicial).replace(/"/g, '&quot;')}"
+            />
+          </div>
+          <div>
+            <label for="swal-fecha" style="display:block;font-size:13px;margin-bottom:4px;">Fecha de ingreso</label>
+            <input
+              id="swal-fecha"
+              type="date"
+              class="swal2-input"
+              style="margin:0;width:100%;box-sizing:border-box;"
+              value="${fechaPorDefecto}"
             />
           </div>
         </div>
@@ -140,6 +174,7 @@ export default function GestionClientes() {
       preConfirm: () => {
         const cargo = document.getElementById('swal-cargo')?.value?.trim() || '';
         const pagoRaw = document.getElementById('swal-pago')?.value?.trim() || '';
+        const fechaIngreso = document.getElementById('swal-fecha')?.value || '';
         const pagoNum = Number(pagoRaw);
 
         if (!cargo) {
@@ -147,10 +182,14 @@ export default function GestionClientes() {
           return false;
         }
         if (!pagoRaw || Number.isNaN(pagoNum) || pagoNum <= 0) {
-          Swal.showValidationMessage('Ingresa un pago mensual válido mayor a 0.');
+          Swal.showValidationMessage('Ingresa un salario o pago mensual válido mayor a 0.');
           return false;
         }
-        return { cargo, pago_mensual: pagoNum };
+        if (!fechaIngreso) {
+          Swal.showValidationMessage('Selecciona la fecha de ingreso.');
+          return false;
+        }
+        return { cargo, salario: pagoNum, fecha_ingreso: fechaIngreso };
       },
     });
 
@@ -166,21 +205,37 @@ export default function GestionClientes() {
     e.preventDefault();
 
     if (!form.nombre_completo.trim() || !form.correo.trim()) {
-      Swal.fire({ icon: 'warning', title: 'Campos obligatorios', text: 'El nombre y el correo no pueden estar vacíos.', ...swalOscuro });
+      Swal.fire({
+        icon: 'warning',
+        title: 'Campos obligatorios',
+        text: 'El nombre y el correo no pueden estar vacíos.',
+        ...swalOscuro,
+      });
       return;
     }
 
     const esEmpleado = form.rol === 'Empleado';
     const cargoLimpio = (form.cargo || '').trim();
-    const pagoNumero = Number(form.pago_mensual);
+    const pagoNumero = Number(form.salario);
+    const fechaIngreso = form.fecha_ingreso || hoyISO();
 
     if (esEmpleado) {
       if (!cargoLimpio) {
-        Swal.fire({ icon: 'warning', title: 'Cargo obligatorio', text: 'Debes indicar el cargo del empleado.', ...swalOscuro });
+        Swal.fire({
+          icon: 'warning',
+          title: 'Cargo obligatorio',
+          text: 'Debes indicar el cargo del empleado.',
+          ...swalOscuro,
+        });
         return;
       }
-      if (form.pago_mensual === '' || Number.isNaN(pagoNumero) || pagoNumero <= 0) {
-        Swal.fire({ icon: 'warning', title: 'Pago mensual obligatorio', text: 'Debes ingresar un pago mensual válido.', ...swalOscuro });
+      if (form.salario === '' || form.salario === null || Number.isNaN(pagoNumero) || pagoNumero <= 0) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Pago mensual obligatorio',
+          text: 'Debes ingresar un salario / pago mensual válido.',
+          ...swalOscuro,
+        });
         return;
       }
     }
@@ -192,7 +247,7 @@ export default function GestionClientes() {
         nombre_completo: form.nombre_completo.trim(),
         cargo: esEmpleado ? cargoLimpio : null,
         salario: esEmpleado ? pagoNumero : null,
-        fecha_ingreso: esEmpleado && form.fecha_ingreso ? form.fecha_ingreso : null,
+        fecha_ingreso: esEmpleado ? fechaIngreso : null,
       };
 
       const res = await apiFetch(`/api/usuarios/${editando.id}`, {
@@ -206,27 +261,40 @@ export default function GestionClientes() {
       }
       cerrarEdicion();
       await cargarUsuarios();
-      Swal.fire({ icon: 'success', title: 'Usuario actualizado', timer: 1500, showConfirmButton: false, ...swalOscuro });
+      Swal.fire({
+        icon: 'success',
+        title: 'Usuario actualizado',
+        timer: 1500,
+        showConfirmButton: false,
+        ...swalOscuro,
+      });
     } catch {
-      Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo conectar con el servidor.', ...swalOscuro });
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'No se pudo conectar con el servidor.',
+        ...swalOscuro,
+      });
     }
   };
 
   const cambiarRol = async (u, nuevoRol) => {
     if (nuevoRol === u.rol) return;
 
-    let datosEmpleadoExtra = { cargo: null, pago_mensual: null };
+    let datosEmpleadoExtra = { cargo: null, salario: null, fecha_ingreso: null };
 
     if (nuevoRol === 'Empleado') {
       const capturado = await solicitarDatosEmpleado(
         u,
         obtenerCargoUsuario(u),
-        obtenerPagoUsuario(u)
+        obtenerPagoUsuario(u),
+        obtenerFechaIngreso(u)
       );
       if (!capturado) return;
       datosEmpleadoExtra = {
         cargo: capturado.cargo,
-        salario: capturado.pago_mensual,
+        salario: capturado.salario,
+        fecha_ingreso: capturado.fecha_ingreso,
       };
     } else {
       const { isConfirmed } = await Swal.fire({
@@ -250,19 +318,41 @@ export default function GestionClientes() {
         }),
       });
       if (!res.ok) {
-        Swal.fire({ icon: 'error', title: 'No se pudo cambiar el rol', text: await mensajeError(res), ...swalOscuro });
+        Swal.fire({
+          icon: 'error',
+          title: 'No se pudo cambiar el rol',
+          text: await mensajeError(res),
+          ...swalOscuro,
+        });
         return;
       }
       await cargarUsuarios();
-      Swal.fire({ icon: 'success', title: 'Rol actualizado', text: `${u.nombre_completo} ahora es ${nuevoRol}.`, timer: 1800, showConfirmButton: false, ...swalOscuro });
+      Swal.fire({
+        icon: 'success',
+        title: 'Rol actualizado',
+        text: `${u.nombre_completo} ahora es ${nuevoRol}.`,
+        timer: 1800,
+        showConfirmButton: false,
+        ...swalOscuro,
+      });
     } catch {
-      Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo conectar con el servidor.', ...swalOscuro });
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'No se pudo conectar con el servidor.',
+        ...swalOscuro,
+      });
     }
   };
 
   const eliminarUsuario = async (u) => {
     if (sesion && (sesion.id === u.id || String(sesion.documento) === String(u.documento))) {
-      Swal.fire({ icon: 'warning', title: 'Acción no permitida', text: 'No puedes eliminar tu propia cuenta mientras tienes la sesión activa.', ...swalOscuro });
+      Swal.fire({
+        icon: 'warning',
+        title: 'Acción no permitida',
+        text: 'No puedes eliminar tu propia cuenta mientras tienes la sesión activa.',
+        ...swalOscuro,
+      });
       return;
     }
 
@@ -281,16 +371,28 @@ export default function GestionClientes() {
     try {
       const res = await apiFetch(`/api/usuarios/${u.id}`, { method: 'DELETE' });
       if (!res.ok) {
-        Swal.fire({ icon: 'error', title: 'No se pudo eliminar', text: await mensajeError(res, 'No se pudo eliminar el usuario.'), ...swalOscuro });
+        Swal.fire({
+          icon: 'error',
+          title: 'No se pudo eliminar',
+          text: await mensajeError(res, 'No se pudo eliminar el usuario.'),
+          ...swalOscuro,
+        });
         return;
       }
       const datos = await res.json();
       await cargarUsuarios();
-      Swal.fire(datos.inactivado
-        ? { icon: 'info', title: 'Usuario inactivado', text: datos.mensaje, ...swalOscuro }
-        : { icon: 'success', title: 'Usuario eliminado', timer: 1500, showConfirmButton: false, ...swalOscuro });
+      Swal.fire(
+        datos.inactivado
+          ? { icon: 'info', title: 'Usuario inactivado', text: datos.mensaje, ...swalOscuro }
+          : { icon: 'success', title: 'Usuario eliminado', timer: 1500, showConfirmButton: false, ...swalOscuro }
+      );
     } catch {
-      Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo eliminar el usuario.', ...swalOscuro });
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'No se pudo eliminar el usuario.',
+        ...swalOscuro,
+      });
     }
   };
 
@@ -310,13 +412,26 @@ export default function GestionClientes() {
           title={sesion?.id === u.id ? 'No puedes cambiar tu propio rol' : 'Cambiar rol'}
           onChange={(e) => cambiarRol(u, e.target.value)}
         >
-          {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+          {ROLES.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
         </select>
       ),
     },
-    { titulo: 'Cargo', render: (u) => obtenerCargoUsuario(u) || '—' },
-    { titulo: 'Pago mensual', render: (u) => formatPagoMensual(obtenerPagoUsuario(u)) },
-    { titulo: 'Fecha ingreso', render: (u) => formatFechaIngreso(obtenerFechaIngreso(u)) },
+    {
+      titulo: 'Cargo',
+      render: (u) => (u.rol === 'Empleado' ? obtenerCargoUsuario(u) || '—' : '—'),
+    },
+    {
+      titulo: 'Pago mensual',
+      render: (u) => (u.rol === 'Empleado' ? formatPagoMensual(obtenerPagoUsuario(u)) : '—'),
+    },
+    {
+      titulo: 'Fecha ingreso',
+      render: (u) => (u.rol === 'Empleado' ? formatFechaIngreso(obtenerFechaIngreso(u)) : '—'),
+    },
     { titulo: 'Estado', render: (u) => <Badge estado={u.estado} /> },
   ];
 
@@ -330,16 +445,36 @@ export default function GestionClientes() {
         </div>
         <div className="welcome-admin">
           <i className="bi bi-person-circle"></i>
-          <span>Hola, <strong className="admin-name">{sesion?.nombre_completo || sesion?.nombre || 'Administrador'}</strong></span>
+          <span>
+            Hola,{' '}
+            <strong className="admin-name">
+              {sesion?.nombre_completo || sesion?.nombre || 'Administrador'}
+            </strong>
+          </span>
         </div>
       </nav>
 
       <main className="admin-container">
         <div className="admin-header">
-          <h1><i className="bi bi-people-fill"></i> Usuarios y roles</h1>
+          <h1>
+            <i className="bi bi-people-fill"></i> Usuarios y roles
+          </h1>
           <Link
             to="/administrador"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', backgroundColor: 'rgba(255, 255, 255, 0.08)', color: '#f3f4f7', padding: '8px 16px', borderRadius: '8px', textDecoration: 'none', fontSize: '14px', fontWeight: '500', border: '1px solid rgba(255, 255, 255, 0.1)', transition: 'all 0.3s ease' }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              color: '#f3f4f7',
+              padding: '8px 16px',
+              borderRadius: '8px',
+              textDecoration: 'none',
+              fontSize: '14px',
+              fontWeight: '500',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              transition: 'all 0.3s ease',
+            }}
           >
             <i className="bi bi-arrow-left"></i> Volver al panel
           </Link>
@@ -354,11 +489,13 @@ export default function GestionClientes() {
               busqueda={busqueda}
               onBusqueda={setBusqueda}
               placeholder="Buscar por nombre, correo, documento, cargo o fecha"
-              selects={[{
-                value: filtroRol,
-                onChange: setFiltroRol,
-                opciones: [{ value: 'Todos', label: 'Todos los roles' }, ...ROLES],
-              }]}
+              selects={[
+                {
+                  value: filtroRol,
+                  onChange: setFiltroRol,
+                  opciones: [{ value: 'Todos', label: 'Todos los roles' }, ...ROLES],
+                },
+              ]}
             />
             <TablaGestion
               columnas={COLUMNAS}
@@ -381,7 +518,9 @@ export default function GestionClientes() {
             <i className="bi bi-x-lg"></i>
           </button>
           <div className="modal-header">
-            <div className="ic"><i className="bi bi-person-gear"></i></div>
+            <div className="ic">
+              <i className="bi bi-person-gear"></i>
+            </div>
             <div>
               <h2>Editar usuario</h2>
               <div className="sub">Documento: {editando?.documento}</div>
@@ -392,11 +531,20 @@ export default function GestionClientes() {
             <form onSubmit={guardarCambios}>
               <div className="mfield">
                 <label>Nombre completo</label>
-                <input name="nombre_completo" value={form.nombre_completo} onChange={handleChange} />
+                <input
+                  name="nombre_completo"
+                  value={form.nombre_completo}
+                  onChange={handleChange}
+                />
               </div>
               <div className="mfield">
                 <label>Correo</label>
-                <input type="email" name="correo" value={form.correo} onChange={handleChange} />
+                <input
+                  type="email"
+                  name="correo"
+                  value={form.correo}
+                  onChange={handleChange}
+                />
               </div>
               <div className="two-col">
                 <div className="mfield">
@@ -411,8 +559,17 @@ export default function GestionClientes() {
               <div className="two-col">
                 <div className="mfield">
                   <label>Rol</label>
-                  <select name="rol" value={form.rol} onChange={handleChange} disabled={sesion?.id === editando?.id}>
-                    {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                  <select
+                    name="rol"
+                    value={form.rol}
+                    onChange={handleChange}
+                    disabled={sesion?.id === editando?.id}
+                  >
+                    {ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="mfield">
@@ -461,7 +618,9 @@ export default function GestionClientes() {
                 </>
               )}
 
-              <button type="submit" className="btn-modal">Guardar cambios</button>
+              <button type="submit" className="btn-modal">
+                Guardar cambios
+              </button>
             </form>
           )}
         </div>

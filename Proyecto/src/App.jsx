@@ -29,7 +29,8 @@ import CompraProveedores from './pages/admin/CompraProveedores';
 import GestionEntregas from './pages/admin/GestionEntregas';
 import GestionMarca from './pages/admin/GestionMarca';
 import GestionRoles from './pages/admin/GestionRoles';
-import GestionChatbot from './pages/admin/GestionChatbot';
+import GestionAsignacionEntregas from './pages/domiciliario/GestionAsignacionEntregas';
+
 
 import LoginEmpresa from './pages/auth/loginEmpresa';
 import LoginPersona from './pages/auth/loginPersona';
@@ -47,6 +48,8 @@ import {
 import GestionTiposComentario from './pages/admin/GestionTipoComentario';
 import GestionChatBot from './pages/admin/GestionChatbot';
 import GestionCategorias from './pages/admin/GestionCategorias';
+import GestionCompras from './pages/admin/GestionCompras';
+import AsignacionEntregas from './pages/domiciliario/AsignacionEntregas';
 
 const ROLES_INTERNOS = [
   'Administrador', 'Empleado', 'Proveedor',
@@ -84,12 +87,15 @@ const RUTAS_PRINCIPALES = [
   { path: '/gestion_empresa_proveedor', element: <GestionEmpresasProveedoras />, roles: ['Administrador'] },
   { path: '/gestion_empresa_domiciliario', element: <GestionEmpresasDomiciliarios />, roles: ['Administrador'] },
   { path: '/compra_proveedores', element: <CompraProveedores />, roles: ['Administrador'] },
-  { path: '/gestion_entregas', element: <GestionEntregas />, roles: ['Administrador'] },
+  { path: '/gestion_entregas', element: <GestionEntregas />, roles: ['Administrador', 'Empresa Domiciliarios'] },
   { path: '/gestion_marcas', element: <GestionMarca />, roles: ['Administrador'] },
   { path: '/gestion_roles', element: <GestionRoles />, roles: ['Administrador'] },
   { path: '/gestion_tipo_comentarios', element: <GestionTiposComentario />, roles: ['Administrador'] },
   { path: '/gestion_chatbot', element: <GestionChatBot />, roles: ['Administrador'] },
   { path: '/gestion_categorias', element: <GestionCategorias />, roles: ['Administrador'] },
+  { path: '/gestion_compras', element: <GestionCompras />, roles: ['Administrador'] },
+  { path: '/asignar_entregas', element: <AsignacionEntregas />, roles: ['Empresa Domiciliarios'] },
+  { path: '/gestion_asignacion_entregas', element: <GestionAsignacionEntregas/>, roles: ['Domiciliario'] },
 ];
 
 const RUTAS_CLIENTE = [

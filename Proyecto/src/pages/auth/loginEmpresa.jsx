@@ -12,7 +12,7 @@ const CONFIG_EMPRESAS = {
   },
   Proveedora: {
     rol: 'Empresa Proveedor',
-    dashboard: '/gestion_empresa_proveedor',
+    dashboard: '/dashboard_proveedor',
   },
 };
 

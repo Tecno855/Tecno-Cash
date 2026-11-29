@@ -8,7 +8,7 @@ import { apiFetch, leerJson } from '../../services/api';
 export default function LoginPersona({
   rol = 'Domiciliario',
   redirigirA = "/dashboard_domiciliario",
-  claveSesion = 'sesionDomiciliario',
+  claveSesion = 'tecnocash_session',
 }) {
   const navigate = useNavigate();
 

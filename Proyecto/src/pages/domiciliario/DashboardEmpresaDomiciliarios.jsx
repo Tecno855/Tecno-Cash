@@ -23,8 +23,8 @@ const EMPRESA_DOMICILIOS_SECTIONS = [
     title: 'Entregas y Rutas',
     icon: 'fa-truck-ramp-box',
     items: [
-      { title: 'Asignación de entregas', description: 'Administrar rutas y estados de entrega', icon: 'fa-map-location-dot', action: 'legacy', to: './gestion_entrega.html' },
-      { title: 'Historial de entregas', description: 'Consultar el registro de pedidos entregados', icon: 'fa-clock-rotate-left', action: 'legacy', to: './gestion_historial_ventas.html' },
+      { title: 'Asignación de entregas', description: 'Administrar rutas y estados de entrega', icon: 'fa-map-location-dot', action: 'route', to: '/asignar_entregas' },
+      { title: 'Historial de entregas', description: 'Consultar el registro de pedidos entregados', icon: 'fa-clock-rotate-left', action: 'route', to: '/gestion_entregas' },
     ],
   },
 ];

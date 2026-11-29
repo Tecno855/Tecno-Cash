@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import Swal from 'sweetalert2';
 import '../../style/global.css/CSS_unificado.css';
 import '../../style/admin/administrador.css';
 import { apiFetch } from '../../services/api';
@@ -37,7 +36,8 @@ const ADMIN_SECTIONS = [
       { title: 'Ventas', description: 'Consultar las ventas realizadas', icon: 'fa-chart-line', roles: ['Administrador', 'Empleado'], action: 'route', to: '/gestion_ventas' },
       { title: 'Historial de ventas', description: 'Consultar ventas y generar reportes', icon: 'fa-chart-line', roles: ['Domiciliario'], action: 'legacy', to: './gestion_historial_ventas.html' },
       { title: 'Detalle de ventas', description: 'Consultar el detalle de pedidos y ventas', icon: 'fa-file-invoice-dollar', roles: ['Domiciliario', 'Administrador'], action: 'legacy', to: './gestion_detalle_ventas.html' },
-      { title: 'Entregas', description: 'Administrar entregas y evidencias fotográficas', icon: 'fa-truck-ramp-box', roles: ['Administrador'], action: 'route', to: '/gestion_entregas' },
+      { title: 'Entregas', description: 'Administrar rutas y estados de entrega', icon: 'fa-truck-ramp-box', roles: ['Domiciliario'], action: 'legacy', to: './gestion_entrega.html' },
+      { title: 'Entregas', description: 'Entregas del domiciliario con su evidencia fotográfica', icon: 'fa-truck-ramp-box', roles: ['Administrador', 'Empleado'], action: 'route', to: '/gestion_entregas' },
       { title: 'Empresas de domicilios', description: 'Administrar empresas de mensajería', icon: 'fa-building', roles: ['Administrador'], action: 'route', to: '/gestion_empresa_domiciliario' },
     ],
   },
@@ -48,9 +48,10 @@ const ADMIN_SECTIONS = [
       { title: 'Proveedores', description: 'Agregar, editar y eliminar proveedores', icon: 'fa-truck-fast', roles: ['Administrador'], action: 'route', to: '/gestion_proveedores' },
       { title: 'Empresas proveedoras', description: 'Administrar empresas proveedoras', icon: 'fa-building', roles: ['Administrador'], action: 'route', to: '/gestion_empresa_proveedor' },
       { title: 'Comprar a proveedores', description: 'Realizar compras de productos a los proveedores', icon: 'fa-basket-shopping', roles: ['Administrador'], action: 'route', to: '/compra_proveedores' },
-      { title: 'Compras', description: 'Consultar compras y sus detalles de productos', icon: 'fa-cart-shopping', roles: ['Administrador'], action: 'route', to: '/compra_proveedores' },
+      { title: 'Compras', description: 'Consultar y administrar compras', icon: 'fa-cart-shopping', roles: ['Proveedor'], action: 'legacy', to: './gestion_compras.html' },
       { title: 'Agregar compra', description: 'Solicitar productos a proveedores', icon: 'fa-circle-plus', roles: ['Empleado'], action: 'legacy', to: './agregar_compra.html' },
-      { title: 'Detalle de compras', description: 'Consultar los productos de cada compra', icon: 'fa-clipboard-list', roles: ['Administrador'], action: 'route', to: '/compra_proveedores' },
+      { title: 'Detalle de compras', description: 'Consultar los productos de cada compra', icon: 'fa-clipboard-list', roles: ['Proveedor'], action: 'legacy', to: './gestion_detalle_compras.html' },
+      { title: 'Compras y detalle', description: 'Ver, editar y eliminar compras con los productos de cada una', icon: 'fa-clipboard-list', roles: ['Administrador'], action: 'route', to: '/gestion_compras' },
     ],
   },
   {
@@ -151,37 +152,8 @@ export default function Administrador() {
   }, {})).sort((a, b) => b[1] - a[1]);
   const maxCategoria = Math.max(1, ...categorias.map(([, count]) => count));
 
-  const cerrarSesion = async () => {
-    setPerfilAbierto(false);
-
-    const res = await Swal.fire({
-      background: '#171b23',
-      color: '#f4f6fb',
-      confirmButtonColor: '#4c8dff',
-      cancelButtonColor: '#2c3340',
-      title: '¿Cerrar sesión?',
-      text: 'Se cerrará tu sesión actual en el panel.',
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Sí, cerrar sesión',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
-
-    if (!res.isConfirmed) return;
-
+  const cerrarSesion = () => {
     localStorage.removeItem(SESSION_KEY);
-
-    await Swal.fire({
-      background: '#171b23',
-      color: '#f4f6fb',
-      title: 'Sesión cerrada',
-      text: 'Has salido de tu cuenta correctamente.',
-      icon: 'success',
-      timer: 1300,
-      showConfirmButton: false,
-    });
-
     navigate('/');
   };
 
@@ -245,17 +217,7 @@ export default function Administrador() {
               </button>
               {perfilAbierto && (
                 <div className="tc-admin-profile-menu">
-                  {String(adminRol).toLowerCase() === 'empleado' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPerfilAbierto(false);
-                        navigate('/');
-                      }}
-                    >
-                      Ver tienda
-                    </button>
-                  )}
+                  <button type="button" onClick={() => { setPerfilAbierto(false); navigate('/'); }}>Ver tienda</button>
                   <button type="button" onClick={cerrarSesion}>Cerrar sesión</button>
                 </div>
               )}

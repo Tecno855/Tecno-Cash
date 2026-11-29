@@ -121,32 +121,35 @@ const CONSULTAS_EMPRESA = {
     rol: 'EmpresaDomiciliaria',
     sql: `SELECT edo_id AS id, edo_nombre AS nombre, edo_direccion AS direccion,
                  edo_estado AS estado, edo_password AS clave
-          FROM empresa_domiciliarios WHERE edo_nombre = ?`,
+          FROM empresa_domiciliarios WHERE LOWER(TRIM(edo_nombre)) = LOWER(TRIM(?))`,
   },
   Proveedora: {
     rol: 'EmpresaProveedora',
     sql: `SELECT epr_id AS id, epr_nombre AS nombre, epr_direccion AS direccion,
                  NULL AS estado, epr_password AS clave
-          FROM empresa_proveedor WHERE epr_nombre = ?`,
+          FROM empresa_proveedor WHERE LOWER(TRIM(epr_nombre)) = LOWER(TRIM(?))`,
   },
 };
-console.log('Ruta /login-empresa cargada');
+
 router.post('/login-empresa', ruta(async (req, res) => {
   const nombre = String(req.body?.nombre || '').trim().replace(/\s+/g, ' ');
   const clave = String(req.body?.password || '');
   const tipoElegido = req.body?.tipo === 'Proveedora' ? 'Proveedora' : 'Domiciliaria';
   if (!nombre || !clave) throw new ErrorHttp(400, 'Ingresa el nombre de la empresa y la contraseña.');
 
-  // Se busca primero en el tipo elegido y luego en el otro (igual que hacía el login original)
   const orden = tipoElegido === 'Domiciliaria' ? ['Domiciliaria', 'Proveedora'] : ['Proveedora', 'Domiciliaria'];
+  let encontroEmpresaSinClave = false;
 
   for (const tipo of orden) {
     const { sql, rol } = CONSULTAS_EMPRESA[tipo];
     const [filas] = await pool.query(sql, [nombre]);
 
     for (const fila of filas) {
-      const guardado = fila.clave && (Buffer.isBuffer(fila.clave) ? fila.clave.toString('utf8') : String(fila.clave));
-      if (!guardado) continue; // empresa sin contraseña todavía: no puede entrar
+      const guardado = fila.clave ? (Buffer.isBuffer(fila.clave) ? fila.clave.toString('utf8') : String(fila.clave)) : '';
+      if (!guardado) {
+        encontroEmpresaSinClave = true;
+        continue;
+      }
       if (!verificarClave(clave, guardado)) continue;
 
       if (fila.estado && String(fila.estado).toLowerCase() !== 'activo') {
@@ -165,10 +168,13 @@ router.post('/login-empresa', ruta(async (req, res) => {
     }
   }
 
+  if (encontroEmpresaSinClave) {
+    throw new ErrorHttp(401, 'Esta empresa aún no tiene contraseña configurada en la base de datos.');
+  }
+
   throw new ErrorHttp(401, 'Nombre de empresa o contraseña incorrectos.');
 }));
 
-// LOGIN DOMICILIARIO: número de documento + contraseña
 // LOGIN DOMICILIARIO: número de documento + contraseña
 router.post('/login-domiciliario', ruta(async (req, res) => {
   const documento = String(req.body?.documento || '').trim();
@@ -178,12 +184,12 @@ router.post('/login-domiciliario', ruta(async (req, res) => {
     throw new ErrorHttp(400, 'Ingresa tu número de documento y contraseña.');
   }
 
-  // Si tu llave primaria se llama distinto a dom_id (por ejemplo id_domiciliario), cámbiala aquí
   const [filas] = await pool.query(
     `SELECT dom_documento AS id,
             dom_documento AS documento,
             dom_nombre AS nombre,
             dom_apellido AS apellido,
+            dom_correo AS correo,
             dom_estado AS estado,
             edo_id,
             \`contraseña\` AS clave
@@ -198,7 +204,6 @@ router.post('/login-domiciliario', ruta(async (req, res) => {
     ? (Buffer.isBuffer(fila.clave) ? fila.clave.toString('utf8') : String(fila.clave))
     : '';
 
-  // Valida hash scrypt; si la contraseña en BD aún está en texto plano (sin "$"), la compara directamente
   const claveValida = fila && guardado
     ? (guardado.includes('$') ? verificarClave(clave, guardado) : clave === guardado)
     : false;
@@ -207,7 +212,6 @@ router.post('/login-domiciliario', ruta(async (req, res) => {
     throw new ErrorHttp(401, 'Documento o contraseña incorrectos.');
   }
 
-  // Si el estado es "Inactivo" o "Bloqueado", bloquea el ingreso (en tu imagen figura "Disponible")
   const estadoLower = String(fila.estado || '').trim().toLowerCase();
   if (['inactivo', 'bloqueado', 'suspendido'].includes(estadoLower)) {
     throw new ErrorHttp(403, 'Tu cuenta de domiciliario no está activa.');
@@ -228,9 +232,10 @@ router.post('/login-domiciliario', ruta(async (req, res) => {
     documento: fila.documento,
     nombre: fila.nombre,
     apellido: fila.apellido,
-    correo: null,
+    correo: fila.correo || null,
     rol: rolNormalizado,
     token,
   });
 }));
+
 export default router;
