@@ -1,0 +1,340 @@
+/* Chatbot flotante de TecnoCash — se adapta al tema oscuro del sitio */
+
+.tc-chat {
+  --tc-fondo: #12151f;
+  --tc-superficie: #1b2030;
+  --tc-borde: rgba(255, 255, 255, 0.09);
+  --tc-texto: #e8ecf5;
+  --tc-texto-suave: #9aa3b8;
+  --tc-acento: linear-gradient(135deg, #3b82f6, #6366f1);
+
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1040;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  font-family: inherit;
+  color: var(--tc-texto);
+}
+
+/* ---------- Botón flotante ---------- */
+.tc-chat__boton {
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tc-acento);
+  color: #fff;
+  font-size: 1.4rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 24px rgba(79, 70, 229, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tc-chat__boton:hover {
+  transform: scale(1.06);
+}
+
+.tc-chat__boton:focus-visible,
+.tc-chat__cerrar:focus-visible,
+.tc-chat__chip:focus-visible,
+.tc-chat__accion:focus-visible,
+.tc-chat__form button:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+/* ---------- Panel ---------- */
+.tc-chat__panel {
+  width: 360px;
+  max-width: calc(100vw - 40px);
+  height: 540px;
+  max-height: calc(100dvh - 110px);
+  display: flex;
+  flex-direction: column;
+  background: var(--tc-fondo);
+  border: 1px solid var(--tc-borde);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  animation: tc-abrir 0.18s ease-out;
+  transform-origin: bottom right;
+}
+
+@keyframes tc-abrir {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Encabezado ---------- */
+.tc-chat__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--tc-superficie);
+  border-bottom: 1px solid var(--tc-borde);
+}
+
+.tc-chat__avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--tc-acento);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.tc-chat__titulos {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+  flex: 1;
+}
+
+.tc-chat__titulos strong {
+  font-size: 0.95rem;
+}
+
+.tc-chat__titulos span {
+  font-size: 0.78rem;
+  color: var(--tc-texto-suave);
+}
+
+.tc-chat__cerrar {
+  background: transparent;
+  border: 0;
+  color: var(--tc-texto-suave);
+  font-size: 1.05rem;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tc-chat__cerrar:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* ---------- Mensajes ---------- */
+.tc-chat__lista {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overscroll-behavior: contain;
+}
+
+.tc-chat__fila {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 88%;
+}
+
+.tc-chat__fila--bot {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.tc-chat__fila--yo {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.tc-chat__burbuja {
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.tc-chat__burbuja--bot {
+  background: var(--tc-superficie);
+  border: 1px solid var(--tc-borde);
+  border-bottom-left-radius: 4px;
+}
+
+.tc-chat__burbuja--yo {
+  background: var(--tc-acento);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+/* Botones de acción bajo una respuesta */
+.tc-chat__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tc-chat__accion {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #bfd6ff;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  border-radius: 999px;
+  padding: 6px 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tc-chat__accion:hover {
+  background: rgba(59, 130, 246, 0.25);
+  color: #fff;
+}
+
+/* Indicador "escribiendo" */
+.tc-chat__escribiendo {
+  display: flex;
+  gap: 4px;
+  padding: 13px 14px;
+}
+
+.tc-chat__escribiendo span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tc-texto-suave);
+  animation: tc-punto 1s infinite ease-in-out;
+}
+
+.tc-chat__escribiendo span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.tc-chat__escribiendo span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes tc-punto {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Temas rápidos ---------- */
+.tc-chat__chips {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-top: 1px solid var(--tc-borde);
+  scrollbar-width: thin;
+}
+
+.tc-chat__chip {
+  flex-shrink: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--tc-texto);
+  background: var(--tc-superficie);
+  border: 1px solid var(--tc-borde);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tc-chat__chip:hover:not(:disabled) {
+  border-color: rgba(99, 102, 241, 0.7);
+}
+
+.tc-chat__chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------- Campo de texto ---------- */
+.tc-chat__form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--tc-borde);
+}
+
+.tc-chat__form input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--tc-texto);
+  background: var(--tc-superficie);
+  border: 1px solid var(--tc-borde);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+
+.tc-chat__form input::placeholder {
+  color: var(--tc-texto-suave);
+}
+
+.tc-chat__form input:focus {
+  outline: none;
+  border-color: #6366f1;
+}
+
+.tc-chat__form button {
+  width: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tc-acento);
+  color: #fff;
+  cursor: pointer;
+}
+
+.tc-chat__form button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 480px) {
+  .tc-chat {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .tc-chat__panel {
+    width: calc(100vw - 24px);
+    max-width: none;
+    height: min(560px, calc(100dvh - 96px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-chat__panel,
+  .tc-chat__escribiendo span {
+    animation: none;
+  }
+
+  .tc-chat__boton {
+    transition: none;
+  }
+}
