@@ -23,12 +23,24 @@ export default function ProtectedRoute({ roles, children }) {
     sesion = null;
   }
 
+  // Auto-asignación de rol si es un proveedor autenticado en la sesión general
+  if (sesion && (!sesion.rol || sesion.rol === 'Domiciliario')) {
+    if (roles?.includes('Proveedor') && (sesion.prv_documento || sesion.rol?.toLowerCase() === 'proveedor')) {
+      sesion.rol = 'Proveedor';
+    }
+  }
+
   if (!sesion) return <Navigate to="/inicio_sesion" replace />;
 
   if (roles) {
     const rolActual = String(sesion.rol || '').trim().toLowerCase();
     const rolesPermitidos = roles.map((r) => String(r).trim().toLowerCase());
+    
     if (!rolesPermitidos.includes(rolActual)) {
+      // Excepción flexible para proveedores
+      if (rolesPermitidos.includes('proveedor') && (sesion.prv_documento || sesion.rol?.toLowerCase() === 'proveedor')) {
+        return children;
+      }
       return <Navigate to="/" replace />;
     }
   }

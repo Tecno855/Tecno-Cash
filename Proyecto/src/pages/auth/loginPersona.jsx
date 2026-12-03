@@ -43,6 +43,8 @@ export default function LoginPersona({
       });
       let datos = await leerJson(response);
 
+      // Si falla como domiciliario, intenta automáticamente el respaldo de proveedor en la base de datos
+      let vinoDeProveedor = false;
       if (!response.ok && endpoint === '/api/auth/login-domiciliario') {
         const resProv = await apiFetch('/api/auth/login-proveedor', {
           method: 'POST',
@@ -52,6 +54,7 @@ export default function LoginPersona({
         if (resProv.ok && datosProv?.token) {
           response = resProv;
           datos = datosProv;
+          vinoDeProveedor = true;
         }
       }
 
@@ -60,7 +63,17 @@ export default function LoginPersona({
         return;
       }
 
-      const rolFinal = datos.rol || rol;
+      // Detección automática del rol y destino basado en los datos de la base de datos
+      const esProveedor = 
+        vinoDeProveedor || 
+        endpoint === '/api/auth/login-proveedor' || 
+        response.url?.includes('login-proveedor') || 
+        datos?.prv_documento !== undefined || 
+        String(datos?.rol || '').toLowerCase() === 'proveedor';
+
+      const rolFinal = esProveedor ? 'Proveedor' : (datos.rol || rol);
+      const destino = esProveedor ? '/dashboard_proveedor' : redirigirA;
+
       const nombreUsuario =
         datos.nombre ||
         [datos.prv_nombre, datos.prv_apellido].filter(Boolean).join(' ') ||
@@ -80,11 +93,6 @@ export default function LoginPersona({
         })
       );
 
-      const destino =
-        rolFinal.toLowerCase() === 'proveedor'
-          ? '/dashboard_proveedor'
-          : redirigirA;
-
       onLoginExitoso(nombreUsuario, destino);
     } catch (error) {
       console.error(error);
@@ -94,7 +102,7 @@ export default function LoginPersona({
     }
   };
 
-  const onLoginExitoso = async (nombre, destino = redirigirA) => {
+  const onLoginExitoso = async (nombre, destino) => {
     setIsSuccess(true);
     setMensajeExito(`✓ ¡Bienvenido, ${nombre}!`);
 
@@ -142,7 +150,7 @@ export default function LoginPersona({
                 </div>
                 <div>
                   <h2>Iniciar sesión</h2>
-                  <p className="sub">Acceso de {rol.toLowerCase()}</p>
+                  <p className="sub">Acceso general (Domiciliario / Proveedor)</p>
                 </div>
               </div>
 
@@ -209,7 +217,7 @@ export default function LoginPersona({
             <div className="decoration-content">
               <h2>Bienvenido<br />a TecnoCash</h2>
               <p>
-                Ingresa con tu documento como {rol.toLowerCase()} y empieza a trabajar con nosotros.
+                Ingresa con tu documento y empieza a trabajar con nosotros.
               </p>
               <div className="decoration-features">
                 <a href="https://whatsapp.com/channel/0029VbBy3LC9Gv7LvocQv733" target="_blank" className="feature-card" rel="noreferrer">

@@ -162,9 +162,7 @@ export default function ClienteLogueado({ sesion, onCerrarSesion }) {
             <small>Estamos aquí para acompañarte.</small>
             <button type="button" onClick={() => navegar(NAV.find((item) => item.id === 'chatbot'))}>Ver opciones <i className="fa-solid fa-arrow-right" /></button>
           </div>
-          <button type="button" className="tc-client-logout" onClick={cerrarSesion}>
-            <i className="fa-solid fa-right-from-bracket" /> Cerrar sesión
-          </button>
+          {/* Se removió el botón de Cerrar sesión de la parte inferior izquierda */}
         </div>
       </aside>
 
@@ -179,10 +177,7 @@ export default function ClienteLogueado({ sesion, onCerrarSesion }) {
             <div><span className="tc-client-eyebrow">ÁREA DE CLIENTES</span><strong>Mi cuenta</strong></div>
           </div>
           <div className="tc-client-topbar-actions">
-            <Link to="/carrito" className="tc-client-cart-link" aria-label="Abrir carrito">
-              <i className="fa-solid fa-cart-shopping" /><span>Carrito</span>
-              {unidadesCarrito > 0 && <b>{unidadesCarrito}</b>}
-            </Link>
+            {/* Se removió el botón del Carrito de la barra superior */}
             <div className="tc-client-profile-wrap">
               <button type="button" className="tc-client-profile-button" onClick={() => setPerfilAbierto((open) => !open)} aria-expanded={perfilAbierto}>
                 <span className="tc-client-avatar tc-client-avatar--small">{iniciales || 'C'}</span>
@@ -191,9 +186,7 @@ export default function ClienteLogueado({ sesion, onCerrarSesion }) {
               </button>
               {perfilAbierto && (
                 <div className="tc-client-profile-menu">
-                  <button type="button" onClick={() => { setPerfilAbierto(false); navigate('/catalogo'); }}>
-                    <i className="fa-solid fa-user-pen" /> Administrar mis datos
-                  </button>
+                  {/* Se removió la opción "Administrar mis datos" del menú desplegable */}
                   <button type="button" onClick={cerrarSesion}>
                     <i className="fa-solid fa-right-from-bracket" /> Cerrar sesión
                   </button>

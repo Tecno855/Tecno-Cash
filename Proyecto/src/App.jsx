@@ -32,7 +32,6 @@ import GestionMarca from './pages/admin/GestionMarca';
 import GestionRoles from './pages/admin/GestionRoles';
 import GestionAsignacionEntregas from './pages/domiciliario/GestionAsignacionEntregas';
 
-
 import LoginEmpresa from './pages/auth/loginEmpresa';
 import LoginPersona from './pages/auth/loginPersona';
 import RecuperarClave from './pages/auth/RecuperarClave';
@@ -61,15 +60,12 @@ const ROLES_INTERNOS = [
   'Empresa Proveedor', 'Empresa Domiciliarios', 'Domiciliario'
 ];
 
-// Configuración centralizada de rutas simples, protegidas y con redirección
 const RUTAS_PRINCIPALES = [
-  // Redirecciones de cliente
   { path: '/', element: <Index />, redirect: '/cliente' },
   { path: '/index.html', element: <Index />, redirect: '/cliente' },
   { path: '/catalogo', element: <Catalogo />, redirect: '/cliente/catalogo' },
   { path: '/carrito', element: <Carrito />, redirect: '/cliente/carrito' },
 
-  // Públicas y autenticación
   { path: '/loginEmpresa', element: <LoginEmpresa /> },
   { path: '/loginPersona', element: <LoginPersona /> },
   { path: '/registroEmpresa', element: <RegistroEmpresa /> },
@@ -81,7 +77,6 @@ const RUTAS_PRINCIPALES = [
   { path: '/VisualizarComentarios', element: <VisualizarComentarios /> },
   { path: '/formulario_pago', element: <FormularioPago /> },
 
-  // Protegidas (Dashboards y Gestión)
   { path: '/administrador', element: <Administrador />, roles: ROLES_INTERNOS },
   { path: '/dashboardEmpresaDomiciliarios', element: <DashboardEmpresaDomiciliarios />, roles: ['Empresa Domiciliarios'] },
   { path: '/dashboardEmpresaProveedor', element: <DashboardEmpresaProveedor />, roles: ['Empresa Proveedor'] },
@@ -134,7 +129,6 @@ export default function App() {
           <Route key={ruta.path} path={ruta.path} element={renderElement(ruta)} />
         ))}
 
-        {/* Interfaz anidada del cliente */}
         <Route
           path="/cliente"
           element={
