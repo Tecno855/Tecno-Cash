@@ -9,7 +9,7 @@ import '../../style/admin/gestion_compra_proveedores.css';
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 const inicial = () => ({
-  prv_documento: '',
+  epr_id: '',
   com_fecha: hoy(),
   com_estado: 'En proceso',
   pro_codigo: '',
@@ -34,52 +34,24 @@ const inputStyle = {
   boxSizing: 'border-box',
 };
 
-// La API devuelve { id, fecha, proveedor, total, estado, productos[] }; esta pantalla muestra com_* / dco_*
-const aVista = (c) => ({
-  com_codigo: c.id,
-  com_fecha: c.fecha,
-  proveedor: c.proveedor,
-  com_precio_total: c.total,
-  com_estado: c.estado,
-  detalles: (c.productos || []).map((d) => ({
-    dco_id: d.id,
-    producto: d.nombre,
-    dco_cantidad: d.cantidad,
-    dco_precio: d.precio,
-    dco_subtotal: d.subtotal,
-    dco_estado: d.estado,
-  })),
-});
-
-const claseEstado = (estado) =>
-  estado === 'Completada'
-    ? 'is-done'
-    : estado === 'Cancelada'
-      ? 'is-cancelled'
-      : 'is-progress';
-
 export default function CompraProveedores() {
   const nav = useNavigate();
 
   const [proveedores, setProveedores] = useState([]);
   const [productos, setProductos] = useState([]);
-  const [compras, setCompras] = useState([]);
   const [form, setForm] = useState(inicial());
   const [cargando, setCargando] = useState(true);
-  const [detalle, setDetalle] = useState(null);
 
   const cargar = async () => {
     try {
-      const [p, pr, c] = await Promise.all([
-        apiFetch('/api/proveedores'),
+      const [p, pr] = await Promise.all([
+        apiFetch('/api/empresas-proveedoras'),
         apiFetch('/api/productos'),
-        apiFetch('/api/compras'),
       ]);
-      if (!p.ok || !pr.ok || !c.ok) throw new Error();
+      if (!p.ok || !pr.ok) throw new Error();
 
       setProveedores(await p.json());
       setProductos(await pr.json());
-      setCompras((await c.json()).map(aVista));
     } catch {
       Swal.fire('Error', 'No se pudo cargar la información de compras.', 'error');
     } finally {
@@ -111,7 +83,7 @@ export default function CompraProveedores() {
     e.preventDefault();
 
     const body = {
-      proveedor: form.prv_documento,
+      empresa: Number(form.epr_id),
       fecha: form.com_fecha,
       estado: form.com_estado,
       productos: [
@@ -143,88 +115,6 @@ export default function CompraProveedores() {
     }
   };
 
-  const editarDetalle = async (d) => {
-    const { value } = await Swal.fire({
-      title: `Editar detalle #${d.dco_id}`,
-      html: `
-        <input id="cant" type="number" min="1" class="swal2-input" placeholder="Cantidad" value="${d.dco_cantidad}">
-        <input id="precio" type="number" min="1" class="swal2-input" placeholder="Precio unitario" value="${d.dco_precio}">
-      `,
-      focusConfirm: false,
-      showCancelButton: true,
-      preConfirm: () => ({
-        cantidad: Number(document.getElementById('cant').value),
-        precio: Number(document.getElementById('precio').value),
-      }),
-    });
-
-    if (!value) return;
-
-    const r = await apiFetch(`/api/detalle-compras/${d.dco_id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(value),
-    });
-    if (!r.ok) return Swal.fire('Error', await mensajeError(r), 'error');
-
-    await cargar();
-    setDetalle(null);
-  };
-
-  const borrarDetalle = async (id) => {
-    const res = await Swal.fire({
-      title: '¿Eliminar este producto de la compra?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Eliminar',
-    });
-    if (!res.isConfirmed) return;
-
-    const r = await apiFetch(`/api/detalle-compras/${id}`, { method: 'DELETE' });
-    if (!r.ok) return Swal.fire('Error', await mensajeError(r), 'error');
-
-    await cargar();
-    setDetalle(null);
-  };
-
-  const borrarCompra = async (id) => {
-    const res = await Swal.fire({
-      title: '¿Eliminar la compra completa?',
-      text: 'También se eliminarán sus detalles.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Eliminar',
-    });
-    if (!res.isConfirmed) return;
-
-    const r = await apiFetch(`/api/compras/${id}`, { method: 'DELETE' });
-    if (!r.ok) return Swal.fire('Error', await mensajeError(r), 'error');
-
-    await cargar();
-  };
-
-  const estado = async (c) => {
-    const { value } = await Swal.fire({
-      title: 'Estado de compra',
-      input: 'select',
-      inputOptions: {
-        'En proceso': 'En proceso',
-        Completada: 'Completada',
-        Cancelada: 'Cancelada',
-      },
-      inputValue: c.com_estado,
-      showCancelButton: true,
-    });
-    if (!value) return;
-
-    const r = await apiFetch(`/api/compras/${c.com_codigo}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ estado: value }),
-    });
-    if (!r.ok) return Swal.fire('Error', await mensajeError(r), 'error');
-
-    cargar();
-  };
-
   return (
     <main
       className="tc-admin-main tc-crud-page"
@@ -238,8 +128,8 @@ export default function CompraProveedores() {
           <i className="fa-solid fa-arrow-left" />
         </button>
         <div className="tc-admin-page-title">
-          <span>Compras y detalle de compras</span>
-          <small>Adquisiciones realizadas a proveedores</small>
+          <span>Comprar a proveedores</span>
+          <small>Registrar una compra a una empresa proveedora</small>
         </div>
       </header>
 
@@ -267,18 +157,18 @@ export default function CompraProveedores() {
             }}
           >
             <label className="tc-crud-field">
-              Proveedor
+              Empresa proveedora
               <select
                 required
-                name="prv_documento"
-                value={form.prv_documento}
+                name="epr_id"
+                value={form.epr_id}
                 onChange={change}
                 style={inputStyle}
               >
-                <option value="">Seleccionar proveedor</option>
-                {proveedores.map((p) => (
-                  <option key={p.documento} value={p.documento}>
-                    {p.nombre} {p.apellido}
+                <option value="">Seleccionar empresa</option>
+                {proveedores.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.nombre}
                   </option>
                 ))}
               </select>
@@ -367,144 +257,6 @@ export default function CompraProveedores() {
             </div>
           </form>
         </section>
-
-        <section
-          className="tc-admin-panel tc-crud-card"
-          style={{ padding: 24, marginTop: 20 }}
-        >
-          <div className="tc-crud-card-heading">
-            <div>
-              <span className="tc-crud-eyebrow">REGISTROS</span>
-              <h2>Historial de compras</h2>
-              <p>Consulta cada compra y revisa los productos asociados.</p>
-            </div>
-            <span className="tc-crud-heading-icon">
-              <i className="fa-solid fa-clock-rotate-left" />
-            </span>
-          </div>
-
-          {cargando ? (
-            'Cargando...'
-          ) : (
-            <div className="tc-crud-table-wrap" style={{ overflowX: 'auto' }}>
-              <table
-                className="tc-crud-table"
-                style={{ width: '100%', borderCollapse: 'collapse', marginTop: 14 }}
-              >
-                <thead>
-                  <tr>
-                    {['Código', 'Fecha', 'Proveedor', 'Total', 'Estado', 'Detalles', 'Acciones'].map(
-                      (x) => (
-                        <th key={x} style={{ padding: 10, textAlign: 'left' }}>
-                          {x}
-                        </th>
-                      )
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {compras.map((c) => (
-                    <tr key={c.com_codigo} style={{ borderTop: '1px solid #333' }}>
-                      <td>{c.com_codigo}</td>
-                      <td>{String(c.com_fecha).slice(0, 10)}</td>
-                      <td>{c.proveedor}</td>
-                      <td>{cop(c.com_precio_total)}</td>
-                      <td>
-                        <span className={`tc-crud-status ${claseEstado(c.com_estado)}`}>
-                          {c.com_estado}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          className="tc-crud-btn tc-crud-btn-soft"
-                          onClick={() => setDetalle(c)}
-                        >
-                          Ver {c.detalles.length} producto(s)
-                        </button>
-                      </td>
-                      <td>
-                        <button
-                          className="tc-crud-btn tc-crud-btn-soft"
-                          onClick={() => estado(c)}
-                        >
-                          Estado
-                        </button>{' '}
-                        <button
-                          className="tc-crud-btn tc-crud-btn-danger"
-                          onClick={() => borrarCompra(c.com_codigo)}
-                        >
-                          Eliminar
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!compras.length && <p>No hay compras registradas.</p>}
-            </div>
-          )}
-        </section>
-
-        {detalle && (
-          <section
-            className="tc-admin-panel tc-crud-card"
-            style={{ padding: 24, marginTop: 20 }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <h2>Detalle de compra #{detalle.com_codigo}</h2>
-              <button onClick={() => setDetalle(null)}>Cerrar</button>
-            </div>
-            <p>
-              Proveedor: {detalle.proveedor} · Fecha:{' '}
-              {String(detalle.com_fecha).slice(0, 10)}
-            </p>
-            <div className="tc-crud-table-wrap" style={{ overflowX: 'auto' }}>
-              <table className="tc-crud-table" style={{ width: '100%' }}>
-                <thead>
-                  <tr>
-                    {['ID detalle', 'Producto', 'Cantidad', 'Precio', 'Subtotal', 'Estado', 'Acciones'].map(
-                      (x) => (
-                        <th key={x} style={{ padding: 8, textAlign: 'left' }}>
-                          {x}
-                        </th>
-                      )
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {detalle.detalles.map((d) => (
-                    <tr key={d.dco_id}>
-                      <td>{d.dco_id}</td>
-                      <td>{d.producto}</td>
-                      <td>{d.dco_cantidad}</td>
-                      <td>{cop(d.dco_precio)}</td>
-                      <td>{cop(d.dco_subtotal)}</td>
-                      <td>
-                        <span className={`tc-crud-status ${claseEstado(d.dco_estado)}`}>
-                          {d.dco_estado}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          className="tc-crud-btn tc-crud-btn-soft"
-                          onClick={() => editarDetalle(d)}
-                        >
-                          Editar
-                        </button>{' '}
-                        <button
-                          className="tc-crud-btn tc-crud-btn-danger"
-                          onClick={() => borrarDetalle(d.dco_id)}
-                        >
-                          Eliminar
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
       </div>
     </main>
   );

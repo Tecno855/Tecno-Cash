@@ -21,6 +21,7 @@ import crudGenerico from './routes/crud-generico.js';
 import tiposComentarioRutas from './routes/tipos-comentario.js';
 import proveedorProductosRutas from './routes/proveedor-productos.js';
 import chatbotPublicoRutas from './routes/chatbot-publico.js';
+import proveedorPedidosRutas from './routes/proveedor-pedidos.js';
 import inventarioRutas from './routes/inventario.js';
 import recuperacionRutas from './routes/recuperacion.js';
 
@@ -50,6 +51,7 @@ app.use('/api', ventasRutas);
 app.use('/api', comprasRutas);
 app.use('/api', tiposComentarioRutas);
 app.use('/api', proveedorProductosRutas);
+app.use('/api', proveedorPedidosRutas);
 app.use('/api', chatbotPublicoRutas);
 app.use('/api', inventarioRutas);
 app.use('/api', crudGenerico);

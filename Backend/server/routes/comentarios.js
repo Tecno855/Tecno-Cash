@@ -70,7 +70,9 @@ router.post('/comentarios', requiereRol('Cliente'), ruta(async (req, res) => {
 
   const [tipos] = await pool.query('SELECT tco_id, tco_nombre FROM tipo_comentarios');
   const buscado = sinTildes(b.tipo || 'sugerencia');
-  const tipo = tipos.find((t) => sinTildes(t.tco_nombre) === buscado);
+  const tipo = b.tipoId !== undefined && b.tipoId !== ''
+    ? tipos.find((t) => t.tco_id === Number(b.tipoId))
+    : tipos.find((t) => sinTildes(t.tco_nombre) === buscado);
   if (!tipo) throw new ErrorHttp(400, 'El tipo de comentario no es válido.');
 
   const [r] = await pool.query(

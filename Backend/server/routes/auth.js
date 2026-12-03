@@ -196,6 +196,9 @@ router.post('/registro-empresa', ruta(async (req, res) => {
   if (dom.length || prov.length) throw new ErrorHttp(409, 'Ya existe una empresa registrada con ese nombre.', { campo: 'nombre' });
 
   const hash = hashClave(clave);
+  const tabla = tipo === 'Domiciliaria'
+    ? { nombre: 'edo_nombre', clave: 'edo_password', t: 'empresa_domiciliarios' }
+    : { nombre: 'epr_nombre', clave: 'epr_password', t: 'empresa_proveedor' };
   if (tipo === 'Domiciliaria') {
     await pool.query(
       "INSERT INTO empresa_domiciliarios (edo_nombre, edo_direccion, edo_password, edo_estado) VALUES (?, ?, ?, 'Activo')",
@@ -203,6 +206,14 @@ router.post('/registro-empresa', ruta(async (req, res) => {
     );
   } else {
     await pool.query('INSERT INTO empresa_proveedor (epr_nombre, epr_direccion, epr_password) VALUES (?, ?, ?)', [nombre, direccion, hash]);
+  }
+
+  // Comprobar que la contraseña quedó completa en la base (una columna corta la corta sin avisar)
+  const [[guardada]] = await pool.query(`SELECT ${tabla.clave} AS clave FROM ${tabla.t} WHERE ${tabla.nombre} = ? LIMIT 1`, [nombre]);
+  const textoGuardado = guardada?.clave ? (Buffer.isBuffer(guardada.clave) ? guardada.clave.toString('utf8') : String(guardada.clave)) : '';
+  if (!verificarClave(clave, textoGuardado)) {
+    await pool.query(`DELETE FROM ${tabla.t} WHERE ${tabla.nombre} = ?`, [nombre]);
+    throw new ErrorHttp(500, `La columna ${tabla.clave} de la base de datos es muy corta para guardar la contraseña. Reinicia el servidor (npm run server) para que se corrija sola y vuelve a registrar la empresa.`);
   }
   res.status(201).json({ mensaje: 'Empresa registrada con éxito.', tipo });
 }));
@@ -316,10 +327,11 @@ router.post('/login-proveedor', ruta(async (req, res) => {
     throw new ErrorHttp(403, 'Tu cuenta de proveedor no está activa.');
   }
 
-  const rolNormalizado = nombreRol('Proveedor');
+  // Rol exacto que exige requiereRol('EmpresaProveedora'); no se pasa por nombreRol
+  const ROL_PROVEEDOR = 'EmpresaProveedora';
   const token = crearToken({
-    id: fila.id,
-    rol: rolNormalizado,
+    id: fila.epr_id, // el dashboard usa req.sesion.id como epr_id
+    rol: ROL_PROVEEDOR,
     documento: fila.documento,
     eprId: fila.epr_id,
     idCliente: null,
@@ -327,7 +339,7 @@ router.post('/login-proveedor', ruta(async (req, res) => {
   });
 
   res.json({
-    id: fila.id,
+    id: fila.epr_id,
     documento: fila.documento,
     nombre: fila.nombre,
     apellido: fila.apellido,
@@ -335,7 +347,7 @@ router.post('/login-proveedor', ruta(async (req, res) => {
     correo: fila.correo || null,
     epr_id: fila.epr_id,
     estado: fila.estado,
-    rol: rolNormalizado,
+    rol: ROL_PROVEEDOR,
     token,
   });
 }));

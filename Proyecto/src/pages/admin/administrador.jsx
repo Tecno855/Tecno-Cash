@@ -13,6 +13,7 @@ const ADMIN_SECTIONS = [
     icon: 'fa-users',
     items: [
       { title: 'Usuarios y roles', description: 'Consultar y editar los datos de las cuentas de usuario', icon: 'fa-user-group', roles: ['Administrador'], action: 'route', to: '/gestion_clientes' },
+      { title: 'Empleados', description: 'Administrar el personal: cargo, pago mensual y fecha de ingreso', icon: 'fa-id-badge', roles: ['Administrador'], action: 'route', to: '/gestion_empleados' },
       { title: 'Designación de roles', description: 'Asignar el rol de Cliente, Empleado o Administrador', icon: 'fa-user-tag', roles: ['Administrador'], action: 'route', to: '/gestion_designacion_roles' },
       { title: 'Roles', description: 'Consultar y administrar los roles del sistema', icon: 'fa-users-gear', roles: ['Administrador'], action: 'route', to: '/gestion_roles' },
     ],
@@ -31,9 +32,10 @@ const ADMIN_SECTIONS = [
     title: 'Ventas y entregas',
     icon: 'fa-cart-shopping',
     items: [
-      { title: 'Ventas y detalle', description: 'Consultar las ventas realizadas', icon: 'fa-chart-line', roles: ['Administrador', 'Empleado'], action: 'route', to: '/gestion_ventas' },
+      { title: 'Ventas', description: 'Consultar las ventas realizadas', icon: 'fa-chart-line', roles: ['Administrador', 'Empleado'], action: 'route', to: '/gestion_ventas' },
+      { title: 'Detalle de ventas', description: 'Consultar cada producto vendido y su subtotal', icon: 'fa-file-invoice-dollar', roles: ['Administrador', 'Empleado'], action: 'route', to: '/gestion_detalle_ventas' },
       { title: 'Entregas', description: 'Mis entregas asignadas y su estado', icon: 'fa-truck-ramp-box', roles: ['Domiciliario'], action: 'route', to: '/gestion_asignacion_entregas' },
-      { title: 'Entregas', description: 'Entregas del domiciliario con su evidencia fotográfica', icon: 'fa-truck-ramp-box', roles: ['Administrador', 'Empleado'], action: 'route', to: '/gestion_entregas' },
+      { title: 'Entregas', description: 'Entregas del domiciliario con su evidencia fotográfica', icon: 'fa-truck-ramp-box', roles: ['Administrador'], action: 'route', to: '/gestion_entregas' },
       { title: 'Empresas de domicilios', description: 'Administrar empresas de mensajería', icon: 'fa-building', roles: ['Administrador'], action: 'route', to: '/gestion_empresa_domiciliario' },
     ],
   },
@@ -41,10 +43,8 @@ const ADMIN_SECTIONS = [
     title: 'Compras y proveedores',
     icon: 'fa-truck-fast',
     items: [
-      { title: 'Proveedores', description: 'Agregar, editar y eliminar proveedores', icon: 'fa-truck-fast', roles: ['Administrador'], action: 'route', to: '/gestion_proveedores' },
       { title: 'Empresas proveedoras', description: 'Administrar empresas proveedoras', icon: 'fa-building', roles: ['Administrador'], action: 'route', to: '/gestion_empresa_proveedor' },
       { title: 'Comprar a proveedores', description: 'Realizar compras de productos a los proveedores', icon: 'fa-basket-shopping', roles: ['Administrador'], action: 'route', to: '/compra_proveedores' },
-      { title: 'Agregar compra', description: 'Solicitar productos a proveedores', icon: 'fa-circle-plus', roles: ['Empleado'], action: 'route', to: '/compra_proveedores' },
       { title: 'Compras y detalle', description: 'Ver, editar y eliminar compras con los productos de cada una', icon: 'fa-clipboard-list', roles: ['Administrador'], action: 'route', to: '/gestion_compras' },
     ],
   },
@@ -211,11 +211,7 @@ export default function Administrador() {
               </button>
               {perfilAbierto && (
                 <div className="tc-admin-profile-menu">
-                  {adminRol !== 'Administrador' && (
-                    <button type="button" onClick={() => { setPerfilAbierto(false); navigate('/'); }}>
-                      Ver tienda
-                    </button>
-                  )}
+                  <button type="button" onClick={() => { setPerfilAbierto(false); navigate(adminRol === 'Empleado' ? '/cliente' : '/'); }}>Ver tienda</button>
                   <button type="button" onClick={cerrarSesion}>Cerrar sesión</button>
                 </div>
               )}

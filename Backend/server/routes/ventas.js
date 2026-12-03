@@ -128,7 +128,7 @@ router.get('/ventas', requiereSesion, ruta(async (req, res) => {
 }));
 
 // CREAR (compra desde la tienda)
-router.post('/ventas', requiereRol('Cliente'), ruta(async (req, res) => {
+router.post('/ventas', requiereRol('Cliente', 'Empleado'), ruta(async (req, res) => {
   const b = req.body || {};
   const items = Array.isArray(b.productos) ? b.productos : [];
   if (!items.length) throw new ErrorHttp(400, 'El carrito está vacío.');

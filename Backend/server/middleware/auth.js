@@ -78,3 +78,17 @@ export const requiereRol = (...roles) => (req, res, next) => {
   }
   next();
 };
+
+// Las dos cuentas de la parte proveedora usan el rol 'EmpresaProveedora'; la del proveedor (persona) lleva además su documento.
+export const soloEmpresaProveedora = [
+  requiereRol('EmpresaProveedora'),
+  (req, res, next) => (req.sesion.documento
+    ? res.status(403).json({ error: 'Esta acción es de la empresa proveedora.' })
+    : next()),
+];
+export const soloProveedorPersona = [
+  requiereRol('EmpresaProveedora'),
+  (req, res, next) => (req.sesion.documento
+    ? next()
+    : res.status(403).json({ error: 'Esta acción es del proveedor asignado.' })),
+];

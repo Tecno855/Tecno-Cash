@@ -14,7 +14,7 @@ const API_CATS = '/api/categorias';
 const API_PROVS = '/api/proveedor/contactos';
 const STOCK_BAJO = 10;
 const FORM_PROD = { codigo: '', nombre: '', categoria: '', precio: '', stock: '', descripcion: '', imagen: '' };
-const FORM_PROV = { prv_documento: '', prv_nombre: '', prv_apellido: '', prv_correo: '' };
+const FORM_PROV = { prv_documento: '', prv_nombre: '', prv_apellido: '', prv_correo: '', prv_password: '' };
 
 const SECCIONES = [
   {
@@ -65,8 +65,8 @@ const CAMPOS_PROV = [
   { name: 'prv_nombre', label: 'Nombre' },
   { name: 'prv_apellido', label: 'Apellido' },
   { name: 'prv_correo', label: 'Correo', type: 'email', placeholder: 'correo@empresa.com' },
+  { name: 'prv_password', label: 'Contraseña', type: 'password', placeholder: 'Mínimo 6 caracteres', autoComplete: 'new-password' },
 ];
-
 const estiloInput = {
   width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #333',
   background: '#0f1218', color: '#f3f4f7', fontSize: '14px', boxSizing: 'border-box',
@@ -218,20 +218,29 @@ export default function DashboardEmpresaProveedor() {
 
   const crearProveedor = async (e) => {
     e.preventDefault();
-    const { prv_documento, prv_nombre, prv_apellido, prv_correo } = formProv;
-    const docNum = Number(String(prv_documento).trim());
-    const regla = [
-      [!String(prv_documento).trim() || !Number.isInteger(docNum) || docNum <= 0, 'Documento inválido', 'Ingresa un número de documento válido.'],
-      [!prv_nombre.trim() || !prv_apellido.trim(), 'Faltan datos', 'Nombre y apellido son obligatorios.'],
-      [!prv_correo.trim() || !prv_correo.includes('@'), 'Correo inválido', 'Ingresa un correo electrónico válido.'],
-    ].find((r) => r[0]);
-    if (regla) return aviso('warning', regla[1], regla[2]);
+    const { prv_documento, prv_nombre, prv_apellido, prv_correo, prv_password } = formProv;
+const docNum = Number(String(prv_documento).trim());
+const regla = [
+  [!String(prv_documento).trim() || !Number.isInteger(docNum) || docNum <= 0, 'Documento inválido', 'Ingresa un número de documento válido.'],
+  [!prv_nombre.trim() || !prv_apellido.trim(), 'Faltan datos', 'Nombre y apellido son obligatorios.'],
+  [!prv_correo.trim() || !prv_correo.includes('@'), 'Correo inválido', 'Ingresa un correo electrónico válido.'],
+  [!prv_password || prv_password.length < 6, 'Contraseña inválida', 'La contraseña debe tener al menos 6 caracteres.'],
+].find((r) => r[0]);
+if (regla) return aviso('warning', regla[1], regla[2]);
 
-    setGuardandoProv(true);
-    const ok = await llamar(API_PROVS, {
-      method: 'POST',
-      body: JSON.stringify({ prv_documento: docNum, prv_nombre: prv_nombre.trim(), prv_apellido: prv_apellido.trim(), prv_correo: prv_correo.trim(), epr_id: sesion?.id ?? sesion?.epr_id, prv_estado: 'Disponible' }),
-    }, 'No se pudo crear', 'Proveedor creado con estado Disponible');
+setGuardandoProv(true);
+const ok = await llamar(API_PROVS, {
+  method: 'POST',
+  body: JSON.stringify({
+    prv_documento: docNum,
+    prv_nombre: prv_nombre.trim(),
+    prv_apellido: prv_apellido.trim(),
+    prv_correo: prv_correo.trim(),
+    prv_password,
+    epr_id: sesion?.id ?? sesion?.epr_id,
+    prv_estado: 'Disponible',
+  }),
+}, 'No se pudo crear', 'Proveedor creado con estado Disponible');
     setGuardandoProv(false);
     if (ok) { setFormProv(FORM_PROV); cargarProveedores(); setVista('proveedores'); }
   };
@@ -488,10 +497,11 @@ export default function DashboardEmpresaProveedor() {
               titulo={vista === 'pedidos' ? 'Pedidos de compra' : 'Historial de suministros'}
               subtitulo={
                 vista === 'pedidos'
-                  ? 'Pedidos que la tienda te ha solicitado y siguen en proceso.'
+                  ? 'Pedidos que la tienda le hizo a tu empresa. Asigna cada uno a uno de tus proveedores registrados; él actualizará el estado desde "Despachos".'
                   : 'Pedidos que ya fueron completados o cancelados.'
               }
               soloEnProceso={vista === 'pedidos'}
+              modo={vista === 'pedidos' ? 'asignar' : 'lectura'}
             />
           )}
         </div>

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import '../../style/cliente/cliente_app.css';
 import Swal from 'sweetalert2';
-import { SESSION_KEY, leerSesion, contarCarrito } from '../../utils/utilidades';
+import { SESSION_KEY, leerSesion, contarCarrito, esEmpleado } from '../../utils/utilidades';
 
 const ICO = {
   inicio: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z',
@@ -36,7 +36,10 @@ export default function ClienteLayout() {
   const timer = useRef(null);
 
   const usuario = leerSesion() || {};
-  const nombre = usuario.nombre_completo || usuario.nombre || 'Cliente';
+  const empleado = esEmpleado(usuario);
+  const nombre = usuario.nombre_completo || usuario.nombre || (empleado ? 'Empleado' : 'Cliente');
+  // El empleado responde los comentarios desde su panel, no desde la tienda
+  const menu = empleado ? NAV.filter((x) => x[2] !== 'comentarios') : NAV;
 
   const toast = useCallback((t) => {
     setMsg(t);
@@ -59,7 +62,7 @@ export default function ClienteLayout() {
     return () => document.removeEventListener('click', c);
   }, []);
 
-  const titulo = (NAV.find((x) => x[0] === loc.pathname) || NAV[0])[1];
+  const titulo = (menu.find((x) => x[0] === loc.pathname) || menu[0])[1];
   const salir = async () => {
   setPerfil(false);
 
@@ -100,7 +103,7 @@ export default function ClienteLayout() {
           </button>
         </div>
         <div className="cl-nav" role="navigation" aria-label="Secciones">
-          {NAV.map(([to, label, ico, end]) => (
+          {menu.map(([to, label, ico, end]) => (
             <NavLink key={to} to={to} end={end} title={label}
               className={({ isActive }) => 'cl-nv' + (isActive ? ' cl-on' : '')}>
               <Icono d={ICO[ico]} /><span className="cl-lb">{label}</span>
@@ -121,9 +124,10 @@ export default function ClienteLayout() {
             <button className="cl-pb" aria-haspopup="true" aria-expanded={perfil} aria-label="Menú de tu perfil"
               onClick={(e) => { e.stopPropagation(); setPerfil(!perfil); }}>
               <span className="cl-av">{nombre.charAt(0).toUpperCase()}</span>
-              <span className="cl-nm"><b>{nombre}</b><small>Cliente</small></span>
+              <span className="cl-nm"><b>{nombre}</b><small>{empleado ? 'Empleado' : 'Cliente'}</small></span>
             </button>
             <div className={'cl-pm' + (perfil ? ' cl-on' : '')}>
+              {empleado && <button onClick={() => { setPerfil(false); navigate('/administrador'); }}>Panel de empleado</button>}
               <button onClick={() => { setPerfil(false); navigate('/cliente/actualizar'); }}>Mi perfil</button>
               <NavLink to="/cliente/pedidos">Mis pedidos</NavLink>
               <button onClick={salir}>Cerrar sesión</button>

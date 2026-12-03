@@ -277,12 +277,14 @@ export function Pedidos() {
 }
 
 // ---------- Comentarios ----------
-const TIPOS = ['Petición', 'Queja', 'Reclamo', 'Sugerencia'];
 export function Comentarios() {
   const { usuario, toast } = useOutletContext();
   const [version, setVersion] = useState(0);
   const [coms, error] = useApi('api/comentarios', version);
-  const [tipo, setTipo] = useState('Sugerencia');
+  const [tiposBD] = useApi('api/tipo_comentarios'); // los crea el administrador en "Tipos de comentario"
+  const TIPOS = Array.isArray(tiposBD) ? tiposBD : [];
+  const [tipoId, setTipoId] = useState(null);
+  const tipoActual = TIPOS.find((t) => t.id === tipoId) || TIPOS.find((t) => /sugerencia/i.test(t.nombre)) || TIPOS[0];
   const [asunto, setAsunto] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [est, setEst] = useState(5);
@@ -291,10 +293,11 @@ export function Comentarios() {
 
   const enviar = async () => {
     if (!mensaje.trim()) { toast('Escribe tu mensaje antes de enviarlo'); return; }
+    if (!tipoActual) { toast('No hay tipos de comentario disponibles'); return; }
     try {
       const r = await apiFetch('/api/comentarios', {
         method: 'POST',
-        body: JSON.stringify({ tipo: tipo.toLowerCase().replace('ó', 'o'), asunto: asunto.trim() || tipo, mensaje: mensaje.trim(), calificacion: est }),
+        body: JSON.stringify({ tipoId: tipoActual.id, asunto: asunto.trim() || tipoActual.nombre, mensaje: mensaje.trim(), calificacion: est }),
       });
       if (!r.ok) throw new Error();
       setAsunto(''); setMensaje(''); setVersion((v) => v + 1);
@@ -310,7 +313,7 @@ export function Comentarios() {
         <section className="cl-panel">
           <h3>Nuevo mensaje</h3>
           <div className="cl-chips">
-            {TIPOS.map((t) => <button key={t} className="cl-chip" aria-pressed={t === tipo} onClick={() => setTipo(t)}>{t}</button>)}
+            {TIPOS.map((t) => <button key={t.id} className="cl-chip" aria-pressed={t.id === tipoActual?.id} onClick={() => setTipoId(t.id)}>{t.nombre}</button>)}
           </div>
           <label htmlFor="cl-asunto">Asunto</label>
           <input className="cl-fld" id="cl-asunto" maxLength={80} value={asunto} onChange={(e) => setAsunto(e.target.value)} />

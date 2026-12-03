@@ -76,10 +76,11 @@ const Dato = ({ etiqueta, children }) => (
   </div>
 );
 
+// El pedido se le hace a una EMPRESA proveedora; ella decide cuál de sus proveedores lo atiende
 const OpcionesProveedor = ({ proveedores }) =>
-  proveedores.map((p) => (
-    <option key={p.documento} value={p.documento}>
-      {p.nombre} {p.apellido} · {p.empresa}
+  proveedores.map((e) => (
+    <option key={e.id} value={e.id}>
+      {e.nombre}
     </option>
   ));
 
@@ -95,7 +96,7 @@ const OpcionesProducto = ({ productos, ocultos = new Set() }) =>
 function FormularioNuevaCompra({ proveedores, productos, onCerrar, onCreada }) {
   const [proveedor, setProveedor] = useState('');
   const [fecha, setFecha] = useState(hoy());
-  const [estado, setEstado] = useState('Completada');
+  const [estado, setEstado] = useState('En proceso');
   const [lineas, setLineas] = useState(() => [lineaNueva()]);
   const [guardando, setGuardando] = useState(false);
 
@@ -125,7 +126,7 @@ function FormularioNuevaCompra({ proveedores, productos, onCerrar, onCreada }) {
   const guardar = async (e) => {
     e.preventDefault();
     if (!proveedor) {
-      return avisar('Falta el proveedor', 'Selecciona el proveedor al que le compras.');
+      return avisar('Falta la empresa', 'Selecciona la empresa proveedora a la que le haces el pedido.');
     }
     if (!fecha || fecha > hoy()) {
       return avisar('Fecha inválida', 'La fecha no puede estar vacía ni ser futura.');
@@ -146,7 +147,7 @@ function FormularioNuevaCompra({ proveedores, productos, onCerrar, onCreada }) {
     setGuardando(true);
     try {
       const compra = await llamar('/api/compras', 'POST', {
-        proveedor,
+        empresa: Number(proveedor),
         fecha,
         estado,
         productos: lineas.map((l) => ({
@@ -184,13 +185,13 @@ function FormularioNuevaCompra({ proveedores, productos, onCerrar, onCreada }) {
 
         <form className="form-editar" onSubmit={guardar} noValidate>
           <div className="mfield">
-            <label htmlFor="nc-proveedor">Proveedor</label>
+            <label htmlFor="nc-proveedor">Empresa proveedora</label>
             <select
               id="nc-proveedor"
               value={proveedor}
               onChange={(e) => setProveedor(e.target.value)}
             >
-              <option value="">Selecciona un proveedor</option>
+              <option value="">Selecciona una empresa</option>
               <OpcionesProveedor proveedores={proveedores} />
             </select>
           </div>
@@ -309,7 +310,7 @@ function FormularioNuevaCompra({ proveedores, productos, onCerrar, onCreada }) {
 
 function FormularioEditarCompra({ compra, proveedores, onCerrar, onGuardada }) {
   const [form, setForm] = useState({
-    proveedor: compra.proveedorDocumento,
+    proveedor: String(compra.empresaId ?? ''),
     fecha: compra.fecha,
     estado: compra.estado,
   });
@@ -320,7 +321,7 @@ function FormularioEditarCompra({ compra, proveedores, onCerrar, onGuardada }) {
   const guardar = async (e) => {
     e.preventDefault();
     const cambios = {};
-    if (form.proveedor !== compra.proveedorDocumento) cambios.proveedor = form.proveedor;
+    if (form.proveedor !== String(compra.empresaId ?? '')) cambios.empresa = Number(form.proveedor);
     if (form.fecha !== compra.fecha) cambios.fecha = form.fecha;
     if (form.estado !== compra.estado) cambios.estado = form.estado;
     if (!Object.keys(cambios).length) return onCerrar();
@@ -381,7 +382,7 @@ function FormularioEditarCompra({ compra, proveedores, onCerrar, onGuardada }) {
             <input type="text" value={compra.id} readOnly disabled />
           </div>
           <div className="mfield">
-            <label htmlFor="ec-proveedor">Proveedor</label>
+            <label htmlFor="ec-proveedor">Empresa proveedora</label>
             <select
               id="ec-proveedor"
               name="proveedor"
@@ -551,9 +552,9 @@ function DetalleCompra({ compra, productos, onCerrar, onCambio }) {
         </div>
 
         <div className="tc2-resumen">
-          <Dato etiqueta="Proveedor">{compra.proveedor}</Dato>
           <Dato etiqueta="Empresa">{compra.empresa}</Dato>
-          <Dato etiqueta="Documento">{compra.proveedorDocumento}</Dato>
+          <Dato etiqueta="Proveedor asignado">{compra.proveedor}</Dato>
+          <Dato etiqueta="Documento">{compra.proveedorDocumento || '—'}</Dato>
           <Dato etiqueta="Fecha">{fechaCorta(compra.fecha)}</Dato>
           <Dato etiqueta="Estado">
             <Estado estado={compra.estado} />
@@ -812,7 +813,7 @@ export default function GestionCompras() {
     let activo = true;
     Promise.all([
       llamar('/api/compras'),
-      llamar('/api/proveedores').catch(() => []),
+      llamar('/api/empresas-proveedoras').catch(() => []),
       llamar('/api/productos').catch(() => []),
     ])
       .then(([c, pv, pr]) => {

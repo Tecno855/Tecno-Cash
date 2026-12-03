@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { requiereRol } from '../middleware/auth.js';
+import { requiereRol, soloEmpresaProveedora } from '../middleware/auth.js';
 import { ruta, ErrorHttp, emailValido } from '../utils/util.js';
+import bcrypt from 'bcryptjs';
 
 const router = Router();
 const ESTADOS = ['Disponible', 'Ocupado', 'En descanso'];
 const soloAdmin = requiereRol('Administrador');
-const soloProveedor = requiereRol('EmpresaProveedora');
+const soloProveedor = soloEmpresaProveedora;
 
 const SQL_PROVEEDORES = `
   SELECT pv.prv_documento, pv.prv_nombre, pv.prv_apellido, pv.prv_correo, pv.epr_id, pv.prv_estado, ep.epr_nombre,
@@ -88,12 +89,15 @@ router.get('/proveedor/contactos', soloProveedor, ruta(async (req, res) => {
   res.json(filas);
 }));
 
+import { hashClave } from '../middleware/auth.js'; 
+
 router.post('/proveedor/contactos', soloProveedor, ruta(async (req, res) => {
   const b = req.body || {};
   const documento = Number(b.prv_documento);
   const nombre = String(b.prv_nombre ?? '').trim();
   const apellido = String(b.prv_apellido ?? '').trim();
   const correo = String(b.prv_correo ?? '').trim();
+  const password = String(b.prv_password ?? '');
   const idEmpresa = req.sesion?.id ?? b.epr_id;
 
   if (!Number.isInteger(documento) || documento <= 0) {
@@ -108,16 +112,24 @@ router.post('/proveedor/contactos', soloProveedor, ruta(async (req, res) => {
   if (!correo || correo.length > 50 || !correo.includes('@')) {
     throw new ErrorHttp(400, 'Ingresa un correo válido (máximo 50 caracteres).', { campo: 'prv_correo' });
   }
+  if (password.length < 6 || password.length > 100) {
+    throw new ErrorHttp(400, 'La contraseña debe tener entre 6 y 100 caracteres.', { campo: 'prv_password' });
+  }
 
-  const [dup] = await pool.query('SELECT 1 FROM proveedores WHERE prv_documento = ? OR prv_correo = ? LIMIT 1', [documento, correo]);
+  const [dup] = await pool.query(
+    'SELECT 1 FROM proveedores WHERE prv_documento = ? OR prv_correo = ? LIMIT 1',
+    [documento, correo],
+  );
   if (dup.length) {
     throw new ErrorHttp(409, 'Ya existe un proveedor con ese documento o correo.');
   }
 
+  const hash = hashClave(password);
+
   await pool.query(
-    `INSERT INTO proveedores (prv_documento, prv_nombre, prv_apellido, prv_correo, epr_id, prv_estado)
-     VALUES (?, ?, ?, ?, ?, 'Disponible')`,
-    [documento, nombre, apellido, correo, idEmpresa],
+    `INSERT INTO proveedores (prv_documento, prv_nombre, prv_apellido, prv_correo, epr_id, prv_estado, prv_password)
+     VALUES (?, ?, ?, ?, ?, 'Disponible', ?)`,
+    [documento, nombre, apellido, correo, idEmpresa, hash],
   );
 
   const [[creado]] = await pool.query(

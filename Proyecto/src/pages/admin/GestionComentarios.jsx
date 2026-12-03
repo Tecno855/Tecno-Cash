@@ -18,6 +18,8 @@ export default function GestionComentarios() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [filtro, setFiltro] = useState('Pendiente');
+  const [filtroTipo, setFiltroTipo] = useState('Todos');
+  const [tipos, setTipos] = useState([]); // tipos de comentario de la base
   const [busqueda, setBusqueda] = useState('');
   const [respondiendo, setRespondiendo] = useState(null);
   const [texto, setTexto] = useState('');
@@ -39,16 +41,23 @@ export default function GestionComentarios() {
     }
   };
 
-  useEffect(() => { cargar(); }, []);
+  useEffect(() => {
+    cargar();
+    apiFetch('/api/tipo_comentarios')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setTipos(Array.isArray(d) ? d : []))
+      .catch(() => {});
+  }, []);
 
   const pendientes = comentarios.filter((c) => c.estado === 'Pendiente').length;
   const q = busqueda.trim().toLowerCase();
   const visibles = comentarios.filter((c) => {
     const coincideEstado = filtro === 'Todos' || c.estado === filtro;
+    const coincideTipo = filtroTipo === 'Todos' || c.tipoNombre === filtroTipo;
     const coincideTexto = !q || [c.nombre, c.correo, c.asunto, c.mensaje].some((v) => String(v ?? '').toLowerCase().includes(q));
-    return coincideEstado && coincideTexto;
+    return coincideEstado && coincideTipo && coincideTexto;
   });
-  const pag = usePaginacion(visibles, { porPaginaInicial: 10, reinicio: [filtro, busqueda] });
+  const pag = usePaginacion(visibles, { porPaginaInicial: 10, reinicio: [filtro, filtroTipo, busqueda] });
 
   const abrir = (c) => { setRespondiendo(c); setTexto(c.respuesta || ''); };
   const cerrar = () => { if (!enviando) setRespondiendo(null); };
@@ -147,6 +156,11 @@ export default function GestionComentarios() {
                   { value: 'Respondido', label: 'Respondidos' },
                   { value: 'Todos', label: 'Todos' },
                 ],
+              }, {
+                value: filtroTipo,
+                onChange: setFiltroTipo,
+                ariaLabel: 'Filtrar por tipo',
+                opciones: [{ value: 'Todos', label: 'Todos los tipos' }, ...tipos.map((t) => ({ value: t.nombre, label: t.nombre }))],
               }]}
             />
             <TablaGestion

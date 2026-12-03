@@ -5,7 +5,6 @@ import { requiereRol } from '../middleware/auth.js';
 import { ruta, ErrorHttp } from '../utils/util.js';
 
 const router = Router();
-const personal = requiereRol('Administrador', 'Empleado');
 const soloAdmin = requiereRol('Administrador');
 
 // La pantalla trabaja con tco_id / tco_nombre; también se devuelve id / nombre
@@ -28,7 +27,8 @@ async function comprobarLibre(nombre, idActual = 0) {
   if (r.length) throw new ErrorHttp(409, 'Ya existe un tipo de comentario con ese nombre.', { campo: 'nombre' });
 }
 
-router.get('/tipo_comentarios', personal, ruta(async (_req, res) => {
+// Lectura pública: el formulario de comentarios del cliente arma sus opciones con esta lista
+router.get('/tipo_comentarios', ruta(async (_req, res) => {
   const [filas] = await pool.query('SELECT * FROM tipo_comentarios ORDER BY tco_id');
   res.json(filas.map(forma));
 }));

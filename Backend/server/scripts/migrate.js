@@ -41,6 +41,27 @@ const PASOS = [
   // Productos que registra una empresa proveedora (panel del proveedor)
   'ALTER TABLE productos ADD COLUMN IF NOT EXISTS epr_id INT(10) NULL',
   'ALTER TABLE productos ADD FOREIGN KEY IF NOT EXISTS fk_productos_empresa_proveedor (epr_id) REFERENCES empresa_proveedor (epr_id) ON DELETE SET NULL ON UPDATE CASCADE',
+  // Contraseñas cifradas (~170 caracteres): si la columna es más corta la base las corta en silencio y luego no se puede ingresar
+  'ALTER TABLE empresa_domiciliarios ADD COLUMN IF NOT EXISTS edo_password VARCHAR(255) NULL',
+  'ALTER TABLE empresa_domiciliarios MODIFY edo_password VARCHAR(255) NULL',
+  'ALTER TABLE empresa_proveedor ADD COLUMN IF NOT EXISTS epr_password VARCHAR(255) NULL',
+  'ALTER TABLE empresa_proveedor MODIFY epr_password VARCHAR(255) NULL',
+  'ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS prv_password VARCHAR(255) NULL',
+  'ALTER TABLE proveedores MODIFY prv_password VARCHAR(255) NULL',
+  'ALTER TABLE domiciliario MODIFY `contraseña` VARCHAR(255) NOT NULL',
+  // Compras: el pedido se hace a una EMPRESA proveedora y ella lo asigna a uno de sus proveedores registrados
+  'ALTER TABLE compra ADD COLUMN IF NOT EXISTS epr_id INT(10) NULL AFTER prv_documento',
+  'UPDATE compra c JOIN proveedores p ON p.prv_documento = c.prv_documento SET c.epr_id = p.epr_id WHERE c.epr_id IS NULL',
+  'ALTER TABLE compra MODIFY prv_documento BIGINT(12) NULL',
+  'ALTER TABLE compra ADD FOREIGN KEY IF NOT EXISTS fk_compra_empresa (epr_id) REFERENCES empresa_proveedor (epr_id) ON UPDATE CASCADE',
+  `CREATE OR REPLACE VIEW vw_historial_compras AS
+    SELECT c.com_codigo, c.com_fecha, c.com_precio_total, c.com_estado,
+           ep.epr_nombre AS empresa_proveedor,
+           IFNULL(CONCAT(pr.prv_nombre, ' ', pr.prv_apellido), 'Sin asignar') AS proveedor_encargado,
+           pr.prv_correo AS prv_correo
+    FROM compra c
+    LEFT JOIN proveedores pr ON pr.prv_documento = c.prv_documento
+    JOIN empresa_proveedor ep ON ep.epr_id = COALESCE(c.epr_id, pr.epr_id)`,
   // Recuperación de contraseña: se guarda solo el HASH del token (si alguien lee la base no puede usarlo)
   `CREATE TABLE IF NOT EXISTS recuperacion_clave (
     rec_id INT(11) NOT NULL AUTO_INCREMENT,

@@ -92,8 +92,8 @@ const RUTAS_PRINCIPALES = [
   { path: '/gestion_proveedores', element: <GestionProveedores />, roles: ['Administrador'] },
   { path: '/gestion_empresa_proveedor', element: <GestionEmpresasProveedoras />, roles: ['Administrador'] },
   { path: '/gestion_empresa_domiciliario', element: <GestionEmpresasDomiciliarios />, roles: ['Administrador'] },
-  { path: '/compra_proveedores', element: <CompraProveedores />, roles: ['Administrador', 'Empleado'] },
-  { path: '/gestion_entregas', element: <GestionEntregas />, roles: ['Administrador', 'Empleado', 'Empresa Domiciliarios'] },
+  { path: '/compra_proveedores', element: <CompraProveedores />, roles: ['Administrador'] },
+  { path: '/gestion_entregas', element: <GestionEntregas />, roles: ['Administrador', 'Empresa Domiciliarios'] },
   { path: '/gestion_marcas', element: <GestionMarca />, roles: ['Administrador'] },
   { path: '/gestion_roles', element: <GestionRoles />, roles: ['Administrador'] },
   { path: '/gestion_tipo_comentarios', element: <GestionTiposComentario />, roles: ['Administrador'] },
@@ -132,7 +132,7 @@ export default function App() {
         <Route
           path="/cliente"
           element={
-            <ProtectedRoute roles={['Cliente']}>
+            <ProtectedRoute roles={['Cliente', 'Empleado']}>
               <ClienteLayout />
             </ProtectedRoute>
           }

@@ -7,6 +7,9 @@ export const leerSesion = () => {
   try { return JSON.parse(localStorage.getItem(SESSION_KEY)) || null; } catch { return null; }
 };
 export const esCliente = (s) => !!s && String(s.rol).toLowerCase() === 'cliente';
+export const esEmpleado = (s) => !!s && String(s.rol).toLowerCase() === 'empleado';
+// Quien usa la tienda con el diseño nuevo (/cliente): clientes y empleados
+export const usaTiendaNueva = (s) => esCliente(s) || esEmpleado(s);
 
 export const leerCarrito = () => {
   try {

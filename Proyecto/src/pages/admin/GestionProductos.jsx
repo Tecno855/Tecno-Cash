@@ -9,13 +9,14 @@ import TablaGestion, { Badge } from '../../components/TablaGestion';
 import { usePaginacion } from '../../hooks/usePaginacion';
 
 const API_PRODUCTOS = '/api/productos';
-const CATEGORIAS = ['Celulares', 'Computadores', 'Tablets', 'Audio', 'Accesorios', 'Almacenamiento', 'Otros'];
+const API_CATEGORIAS = '/api/categorias';
+const API_MARCAS = '/api/marcas';
 const STOCK_BAJO = 5;
 const IMAGEN_MAX_MB = 5;
 const IMAGEN_MAX_LADO = 800;
 
 const FORM_VACIO = {
-  codigo: '', nombre: '', categoria: 'Celulares', marca: '',
+  codigo: '', nombre: '', categoria: '', marca: '',
   precio: '', stock: '', descripcion: '', imagen: '', estado: 'Activo',
 };
 
@@ -125,7 +126,20 @@ export default function GestionProductos() {
     } finally { setCargando(false); }
   };
 
-  useEffect(() => { cargarProductos(); }, []);
+  // Categorías y marcas salen de la base (las que se crean en "Gestión de categorías" y "Gestión de marca")
+  const [categoriasBD, setCategoriasBD] = useState([]);
+  const [marcasBD, setMarcasBD] = useState([]);
+  const cargarListas = async () => {
+    try {
+      const [rc, rm] = await Promise.all([apiFetch(API_CATEGORIAS), apiFetch(API_MARCAS)]);
+      if (rc.ok) setCategoriasBD((await rc.json()).map((c) => c.nombre ?? c.cat_nombre).filter(Boolean));
+      if (rm.ok) setMarcasBD((await rm.json()).map((m) => m.nombre ?? m.mar_nombre).filter(Boolean));
+    } catch { /* si falla, los selectores quedan con lo que ya tenga el producto */ }
+  };
+
+  useEffect(() => { cargarProductos(); cargarListas(); }, []);
+
+  useEffect(() => { if (modalAbierto) cargarListas(); }, [modalAbierto]);
 
   useEffect(() => {
     if (!modalAbierto) return;
@@ -159,6 +173,17 @@ export default function GestionProductos() {
       return [p.nombre, p.codigo, p.marca].some((c) => String(c ?? '').toLowerCase().includes(q));
     });
   }, [productos, busqueda, filtroCategoria, filtroRapido]);
+
+  const opcionesCategoria = useMemo(() => {
+    const s = new Set(categoriasBD);
+    if (form.categoria) s.add(form.categoria);
+    return [...s];
+  }, [categoriasBD, form.categoria]);
+  const opcionesMarca = useMemo(() => {
+    const s = new Set(marcasBD.filter((m) => m.toLowerCase() !== 'sin marca'));
+    if (form.marca && form.marca.toLowerCase() !== 'sin marca') s.add(form.marca);
+    return [...s];
+  }, [marcasBD, form.marca]);
 
   const pag = usePaginacion(filtrados, { porPaginaInicial: 10, reinicio: [busqueda, filtroCategoria, filtroRapido] });
 
@@ -203,6 +228,7 @@ export default function GestionProductos() {
     const stock = Number(form.stock);
 
     if (!nombre || !codigo) return swalWarn('Campos obligatorios', 'El código y el nombre no pueden estar vacíos.');
+    if (!form.categoria) return swalWarn('Categoría obligatoria', 'Selecciona una categoría. Si no existe, créala primero en "Gestión de categorías".');
     if (form.precio === '' || Number.isNaN(precio) || precio < 0) return swalWarn('Precio no válido', 'Ingresa un precio igual o mayor a 0.');
     if (form.stock === '' || !Number.isInteger(stock) || stock < 0) return swalWarn('Stock no válido', 'El stock debe ser un entero igual o mayor a 0.');
     if (productos.some((p) => (!editando || p.id !== editando.id) && String(p.codigo).toLowerCase() === codigo.toLowerCase()))
@@ -340,7 +366,7 @@ export default function GestionProductos() {
                 value: filtroCategoria,
                 onChange: setFiltroCategoria,
                 ariaLabel: 'Filtrar por categoría',
-                opciones: [{ value: 'Todas', label: 'Todas las categorías' }, ...CATEGORIAS],
+                opciones: [{ value: 'Todas', label: 'Todas las categorías' }, ...categoriasBD],
               }]}
               chips={CHIPS}
               chipActivo={filtroRapido}
@@ -380,7 +406,12 @@ export default function GestionProductos() {
             <form onSubmit={guardarProducto}>
               <div className="gp-two">
                 <div className="gp-field"><label>Código</label><input name="codigo" value={form.codigo} onChange={handleChange} /></div>
-                <div className="gp-field"><label>Marca</label><input name="marca" value={form.marca} onChange={handleChange} /></div>
+                <div className="gp-field"><label>Marca</label>
+                  <select name="marca" value={form.marca} onChange={handleChange}>
+                    <option value="">Sin marca</option>
+                    {opcionesMarca.map((m) => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                </div>
               </div>
               <div className="gp-field"><label>Nombre del producto</label><input name="nombre" value={form.nombre} onChange={handleChange} /></div>
               <div className="gp-two">
@@ -389,7 +420,10 @@ export default function GestionProductos() {
               </div>
               <div className="gp-two">
                 <div className="gp-field"><label>Categoría</label>
-                  <select name="categoria" value={form.categoria} onChange={handleChange}>{CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                  <select name="categoria" value={form.categoria} onChange={handleChange}>
+                    <option value="">Selecciona una categoría</option>
+                    {opcionesCategoria.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
                 </div>
                 <div className="gp-field"><label>Estado</label>
                   <select name="estado" value={form.estado} onChange={handleChange}>

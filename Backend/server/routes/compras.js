@@ -15,10 +15,10 @@ const MAX_VALOR = 99999999.99; // límite de DECIMAL(10,2)
 
 const SQL_COMPRAS = `
   SELECT c.com_codigo, c.prv_documento, c.com_fecha, c.com_precio_total, c.com_estado,
-         pv.prv_nombre, pv.prv_apellido, ep.epr_nombre
+         pv.prv_nombre, pv.prv_apellido, ep.epr_id, ep.epr_nombre
   FROM compra c
-  JOIN proveedores pv ON pv.prv_documento = c.prv_documento
-  JOIN empresa_proveedor ep ON ep.epr_id = pv.epr_id`;
+  LEFT JOIN proveedores pv ON pv.prv_documento = c.prv_documento
+  JOIN empresa_proveedor ep ON ep.epr_id = COALESCE(c.epr_id, pv.epr_id)`;
 
 const SQL_DETALLES = `
   SELECT d.dco_id, d.com_codigo, d.pro_codigo, d.dco_cantidad, d.dco_precio, d.dco_subtotal, d.dco_estado,
@@ -39,10 +39,12 @@ function forma(f, detalles) {
     subtotal: d.dco_subtotal,
     estado: d.dco_estado,
   }));
-  const proveedor = `${f.prv_nombre} ${f.prv_apellido}`.trim();
+  // Una compra nace para la empresa; el proveedor aparece cuando la empresa se la asigna
+  const proveedor = f.prv_documento ? `${f.prv_nombre} ${f.prv_apellido}`.trim() : 'Sin asignar';
   return {
     id: f.com_codigo,
-    proveedorDocumento: String(f.prv_documento),
+    empresaId: f.epr_id,
+    proveedorDocumento: f.prv_documento ? String(f.prv_documento) : '',
     proveedor,
     empresa: f.epr_nombre,
     fecha: f.com_fecha, // 'AAAA-MM-DD'
@@ -56,36 +58,6 @@ function forma(f, detalles) {
     cantidad: productos.reduce((a, p) => a + p.cantidad, 0),
   };
 }
-
-const soloProveedor = requiereRol('EmpresaProveedora');
-
-router.get('/proveedor/pedidos', soloProveedor, ruta(async (req, res) => {
-  const [filas] = await pool.query(
-    `${SQL_COMPRAS} WHERE pv.epr_id = ? ORDER BY c.com_codigo DESC`,
-    [req.sesion.id],
-  );
-  if (!filas.length) return res.json([]);
-
-  const [dets] = await pool.query(SQL_DETALLES, [filas.map((f) => f.com_codigo)]);
-  const porCompra = new Map();
-  for (const d of dets) {
-    if (!porCompra.has(d.com_codigo)) porCompra.set(d.com_codigo, []);
-    porCompra.get(d.com_codigo).push(d);
-  }
-
-  res.json(filas.map((f) => {
-    const base = forma(f, porCompra.get(f.com_codigo) || []);
-    return {
-      ...base,
-      contacto: base.proveedor,
-      productos: base.productos.map((p) => ({
-        cantidad: p.cantidad,
-        producto: p.nombre,
-        precio: p.precio,
-      })),
-    };
-  }));
-}));
 
 async function leerCompras(conn, donde = '', params = []) {
   const [filas] = await conn.query(`${SQL_COMPRAS} ${donde} ORDER BY c.com_codigo DESC`, params);
@@ -149,6 +121,15 @@ async function validarProveedor(conn, documento) {
   return doc;
 }
 
+// Empresa proveedora a la que se le hace el pedido
+async function validarEmpresa(conn, id) {
+  const n = Number(id);
+  if (!Number.isInteger(n) || n < 1) throw new ErrorHttp(400, 'Elige una empresa proveedora válida.', { campo: 'empresa' });
+  const [[e]] = await conn.query('SELECT epr_id FROM empresa_proveedor WHERE epr_id = ?', [n]);
+  if (!e) throw new ErrorHttp(400, 'La empresa proveedora no existe.', { campo: 'empresa' });
+  return n;
+}
+
 async function validarProducto(conn, id) {
   const n = Number(id);
   if (!Number.isInteger(n) || n < 1) throw new ErrorHttp(400, 'Elige un producto válido.', { campo: 'producto' });
@@ -172,9 +153,26 @@ async function moverStock(conn, proCodigo, delta, nombre = 'el producto') {
   await conn.query('UPDATE inventario SET inv_stock = ? WHERE pro_codigo = ?', [nuevo, proCodigo]);
 }
 
+// Cambia el estado de las líneas de una compra; cancelar descuenta del inventario lo que la compra había sumado.
+// (Lo usan el administrador y también el proveedor desde "Despachos".)
+export async function aplicarEstadoCompra(conn, id, estado) {
+  if (estado === 'Cancelada') {
+    const [dets] = await conn.query(
+      `SELECT d.pro_codigo, SUM(d.dco_cantidad) AS cantidad, MAX(p.pro_nombre) AS nombre
+       FROM detalle_compra d JOIN productos p ON p.pro_codigo = d.pro_codigo
+       WHERE d.com_codigo = ? GROUP BY d.pro_codigo`,
+      [id],
+    );
+    for (const d of dets) await moverStock(conn, d.pro_codigo, -Number(d.cantidad), `"${d.nombre}"`);
+    await sincronizarEstadoStock(conn, dets.map((d) => d.pro_codigo));
+  }
+  await conn.query('UPDATE detalle_compra SET dco_estado = ? WHERE com_codigo = ?', [estado, id]);
+  await conn.query('UPDATE compra SET com_estado = ? WHERE com_codigo = ?', [estado, id]);
+}
+
 // Bloquea la compra y verifica que se pueda modificar
 async function compraEditable(conn, id) {
-  const [[c]] = await conn.query('SELECT com_estado FROM compra WHERE com_codigo = ? FOR UPDATE', [id]);
+  const [[c]] = await conn.query('SELECT com_estado, epr_id FROM compra WHERE com_codigo = ? FOR UPDATE', [id]);
   if (!c) throw new ErrorHttp(404, 'La compra no existe.');
   if (c.com_estado === 'Cancelada') throw new ErrorHttp(409, 'Una compra cancelada no se puede modificar: ya se descontaron sus unidades del inventario.');
   return c;
@@ -194,16 +192,26 @@ router.get('/compras/:id', personal, ruta(async (req, res) => {
 // ---------- CREAR ----------
 // Cuerpo: { proveedor, fecha?, estado?, productos: [{ productoId, cantidad, precio }] }
 // También acepta la forma corta de una sola línea: { proveedorId, productoId, cantidad, precio, fecha }
-router.post('/compras', personal, ruta(async (req, res) => {
+router.post('/compras', soloAdmin, ruta(async (req, res) => {
   const b = req.body || {};
   const lineas = Array.isArray(b.productos) ? b.productos : [{ productoId: b.productoId, cantidad: b.cantidad, precio: b.precio }];
   if (!lineas.length) throw new ErrorHttp(400, 'Agrega al menos un producto a la compra.', { campo: 'productos' });
   if (lineas.length > MAX_LINEAS) throw new ErrorHttp(400, `Una compra puede tener máximo ${MAX_LINEAS} productos.`, { campo: 'productos' });
 
   const idCompra = await transaccion(async (conn) => {
-    const proveedor = await validarProveedor(conn, b.proveedor ?? b.proveedorId);
+    // El pedido se hace a una empresa (empresa / empresaId); la empresa luego asigna el proveedor.
+    // Si llega un proveedor (forma antigua), la empresa se toma de él.
+    let proveedor = null;
+    let empresa;
+    if (b.proveedor !== undefined || b.proveedorId !== undefined) {
+      proveedor = await validarProveedor(conn, b.proveedor ?? b.proveedorId);
+      const [[pv]] = await conn.query('SELECT epr_id FROM proveedores WHERE prv_documento = ?', [proveedor]);
+      empresa = pv.epr_id;
+    } else {
+      empresa = await validarEmpresa(conn, b.empresa ?? b.empresaId);
+    }
     const fecha = b.fecha ? validarFecha(b.fecha) : new Date().toLocaleDateString('en-CA');
-    const estado = b.estado ? validarEstado(b.estado) : 'Completada';
+    const estado = b.estado ? validarEstado(b.estado) : (proveedor ? 'Completada' : 'En proceso');
     if (estado === 'Cancelada') throw new ErrorHttp(400, 'No se puede crear una compra ya cancelada.', { campo: 'estado' });
 
     const vistos = new Set();
@@ -217,7 +225,7 @@ router.post('/compras', personal, ruta(async (req, res) => {
       listas.push({ producto, ...validarLinea(l) });
     }
 
-    const [c] = await conn.query('INSERT INTO compra (prv_documento, com_fecha, com_precio_total, com_estado) VALUES (?, ?, 0, ?)', [proveedor, fecha, estado]);
+    const [c] = await conn.query('INSERT INTO compra (prv_documento, epr_id, com_fecha, com_precio_total, com_estado) VALUES (?, ?, ?, 0, ?)', [proveedor, empresa, fecha, estado]);
     for (const l of listas) {
       // El disparador suma las unidades al inventario y recalcula com_precio_total
       await conn.query(
@@ -234,7 +242,7 @@ router.post('/compras', personal, ruta(async (req, res) => {
 
 // ---------- ACTUALIZAR ----------
 // Cancelar una compra descuenta del inventario las unidades que había sumado.
-router.patch('/compras/:id', personal, ruta(async (req, res) => {
+router.patch('/compras/:id', soloAdmin, ruta(async (req, res) => {
   const id = idValido(req.params.id, 'La compra no existe.');
   const b = req.body || {};
 
@@ -242,23 +250,24 @@ router.patch('/compras/:id', personal, ruta(async (req, res) => {
     const actual = await compraEditable(conn, id);
     const cambios = {};
 
-    if (b.proveedor !== undefined || b.proveedorId !== undefined) cambios.prv_documento = await validarProveedor(conn, b.proveedor ?? b.proveedorId);
+    if (b.proveedor !== undefined || b.proveedorId !== undefined) {
+      const doc = await validarProveedor(conn, b.proveedor ?? b.proveedorId);
+      const [[pv]] = await conn.query('SELECT epr_id FROM proveedores WHERE prv_documento = ?', [doc]);
+      cambios.prv_documento = doc;
+      cambios.epr_id = pv.epr_id;
+    } else if (b.empresa !== undefined || b.empresaId !== undefined) {
+      const empresa = await validarEmpresa(conn, b.empresa ?? b.empresaId);
+      if (empresa !== actual.epr_id) {
+        cambios.epr_id = empresa;
+        cambios.prv_documento = null; // el proveedor anterior es de otra empresa: queda sin asignar
+      }
+    }
     if (b.fecha !== undefined) cambios.com_fecha = validarFecha(b.fecha);
 
     if (b.estado !== undefined) {
       const estado = validarEstado(b.estado);
       if (estado !== actual.com_estado) {
-        if (estado === 'Cancelada') {
-          const [dets] = await conn.query(
-            `SELECT d.pro_codigo, SUM(d.dco_cantidad) AS cantidad, MAX(p.pro_nombre) AS nombre
-             FROM detalle_compra d JOIN productos p ON p.pro_codigo = d.pro_codigo
-             WHERE d.com_codigo = ? GROUP BY d.pro_codigo`,
-            [id],
-          );
-          for (const d of dets) await moverStock(conn, d.pro_codigo, -Number(d.cantidad), `"${d.nombre}"`);
-          await sincronizarEstadoStock(conn, dets.map((d) => d.pro_codigo));
-        }
-        await conn.query('UPDATE detalle_compra SET dco_estado = ? WHERE com_codigo = ?', [estado, id]);
+        await aplicarEstadoCompra(conn, id, estado);
         cambios.com_estado = estado;
       }
     }
@@ -293,7 +302,7 @@ router.delete('/compras/:id', soloAdmin, ruta(async (req, res) => {
 }));
 
 // ---------- DETALLE: AGREGAR ----------
-router.post('/compras/:id/detalles', personal, ruta(async (req, res) => {
+router.post('/compras/:id/detalles', soloAdmin, ruta(async (req, res) => {
   const id = idValido(req.params.id, 'La compra no existe.');
   const b = req.body || {};
 
@@ -318,7 +327,7 @@ router.post('/compras/:id/detalles', personal, ruta(async (req, res) => {
 
 // ---------- DETALLE: EDITAR ----------
 // Cambiar la cantidad ajusta el inventario por la diferencia.
-router.patch('/detalle-compras/:dco', personal, ruta(async (req, res) => {
+router.patch('/detalle-compras/:dco', soloAdmin, ruta(async (req, res) => {
   const dco = idValido(req.params.dco, 'El detalle de compra no existe.');
   const b = req.body || {};
   if (b.cantidad === undefined && b.precio === undefined) throw new ErrorHttp(400, 'No hay datos para guardar.');
@@ -343,7 +352,7 @@ router.patch('/detalle-compras/:dco', personal, ruta(async (req, res) => {
 }));
 
 // ---------- DETALLE: QUITAR ----------
-router.delete('/detalle-compras/:dco', personal, ruta(async (req, res) => {
+router.delete('/detalle-compras/:dco', soloAdmin, ruta(async (req, res) => {
   const dco = idValido(req.params.dco, 'El detalle de compra no existe.');
 
   const idCompra = await transaccion(async (conn) => {

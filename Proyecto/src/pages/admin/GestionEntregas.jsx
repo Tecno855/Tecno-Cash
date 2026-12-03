@@ -378,9 +378,11 @@ export default function GestionEntregas() {
       <div className="admin-container">
         <div className="admin-header">
           <h1><i className="fa-solid fa-truck-ramp-box"></i> Gestión de Entregas</h1>
-          <button className="btn-agregar" onClick={() => setModal({ tipo: 'crear' })}>
-            <i className="fa-solid fa-plus"></i> Nueva entrega
-          </button>
+          {sesion?.rol !== 'Domiciliario' && (
+            <button className="btn-agregar" onClick={() => setModal({ tipo: 'crear' })}>
+              <i className="fa-solid fa-plus"></i> Nueva entrega
+            </button>
+          )}
         </div>
 
         {cargando && <p className="text-muted">Cargando entregas...</p>}

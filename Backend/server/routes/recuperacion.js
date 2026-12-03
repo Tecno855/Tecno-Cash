@@ -87,7 +87,8 @@ async function enviarEnlace(cuenta, correo) {
     boton: 'Crear nueva contraseña',
     enlace,
   });
-  await enviarCorreo({ para: correo, asunto: 'Restablece tu contraseña de Tecno Cash', texto, html });
+  const r = await enviarCorreo({ para: correo, asunto: 'Restablece tu contraseña de Tecno Cash', texto, html });
+  if (r.enviado) console.log(`[recuperación] Correo enviado a ${correo} (${cuenta.tipo}).`);
 }
 
 // Siempre responde lo mismo, exista o no el correo, para no revelar quién tiene cuenta
@@ -102,6 +103,8 @@ router.post('/olvide-clave', ruta(async (req, res) => {
   await pool.query('DELETE FROM recuperacion_clave WHERE rec_expira < DATE_SUB(NOW(), INTERVAL 1 DAY)');
 
   const cuentas = await cuentasPorCorreo(correo);
+  // Solo en la consola del servidor (a quien consulta se le responde siempre lo mismo)
+  console.log(`[recuperación] Solicitud para ${correo}: ${cuentas.length ? `${cuentas.length} cuenta(s) encontrada(s)` : 'NO hay ninguna cuenta activa con ese correo, no se envía nada'}.`);
   for (const cuenta of cuentas) {
     try {
       await enviarEnlace(cuenta, correo);

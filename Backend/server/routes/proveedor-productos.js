@@ -3,12 +3,12 @@
 // (Gestión de productos), así un proveedor no publica nada por su cuenta.
 import { Router } from 'express';
 import { pool, transaccion } from '../db.js';
-import { requiereRol } from '../middleware/auth.js';
+import { soloEmpresaProveedora } from '../middleware/auth.js';
 import { ruta, ErrorHttp } from '../utils/util.js';
 import { buscarOCrear, sincronizarEstadoStock } from './productos.js';
 
 const router = Router();
-const soloProveedor = requiereRol('EmpresaProveedora');
+const soloProveedor = soloEmpresaProveedora;
 const STOCK_MAXIMO_BASE = 100;
 const STOCK_MINIMO_BASE = 5;
 
@@ -59,47 +59,6 @@ const entero = (v, campo, mensaje) => {
   if (v === '' || v === null || !Number.isInteger(n) || n < 0 || n > 1_000_000) throw new ErrorHttp(400, mensaje, { campo });
   return n;
 };
-
-// Pedidos de compra que la tienda le ha hecho a esta empresa (solo lectura).
-// Una compra pertenece a la empresa por medio del proveedor (persona de contacto) que la atiende.
-router.get('/proveedor/pedidos', soloProveedor, ruta(async (req, res) => {
-  const [compras] = await pool.query(
-    `SELECT c.com_codigo, c.com_fecha, c.com_precio_total, c.com_estado,
-            CONCAT(pr.prv_nombre, ' ', pr.prv_apellido) AS contacto
-     FROM compra c
-     JOIN proveedores pr ON pr.prv_documento = c.prv_documento
-     WHERE pr.epr_id = ?
-     ORDER BY c.com_codigo DESC`,
-    [req.sesion.id],
-  );
-  if (!compras.length) return res.json([]);
-  const [detalles] = await pool.query(
-    `SELECT d.com_codigo, d.pro_codigo, p.pro_nombre, p.pro_sku, d.dco_cantidad, d.dco_precio, d.dco_subtotal, d.dco_estado
-     FROM detalle_compra d JOIN productos p ON p.pro_codigo = d.pro_codigo
-     WHERE d.com_codigo IN (?) ORDER BY d.dco_id`,
-    [compras.map((c) => c.com_codigo)],
-  );
-  const porCompra = new Map();
-  for (const d of detalles) {
-    if (!porCompra.has(d.com_codigo)) porCompra.set(d.com_codigo, []);
-    porCompra.get(d.com_codigo).push({
-      codigo: d.pro_sku || String(d.pro_codigo),
-      producto: d.pro_nombre,
-      cantidad: d.dco_cantidad,
-      precio: Number(d.dco_precio),
-      subtotal: Number(d.dco_subtotal),
-      estado: d.dco_estado,
-    });
-  }
-  res.json(compras.map((c) => ({
-    id: c.com_codigo,
-    fecha: c.com_fecha,
-    estado: c.com_estado,
-    total: c.com_precio_total,
-    contacto: c.contacto,
-    productos: porCompra.get(c.com_codigo) || [],
-  })));
-}));
 
 router.get('/proveedor/productos', soloProveedor, ruta(async (req, res) => {
   const [filas] = await pool.query(`${SQL} WHERE p.epr_id = ? ORDER BY p.pro_codigo DESC`, [req.sesion.id]);
