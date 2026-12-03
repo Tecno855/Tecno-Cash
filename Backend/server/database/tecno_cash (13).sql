@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 02-12-2026 a las 01:30:38
+-- Tiempo de generación: 03-12-2026 a las 03:50:07
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -138,6 +138,16 @@ CREATE TABLE `chat_bot` (
   `cbt_fallback` int(100) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `chat_bot`
+--
+
+INSERT INTO `chat_bot` (`cbt_id`, `id_cliente`, `cbt_palabras_clave`, `cbt_respuesta_texto`, `cbt_botones_opciones`, `cbt_id_siguiente_paso`, `cbt_final`, `cbt_fallback`) VALUES
+(1, 1, 'hola', 'aaaaaaaaaaaa', NULL, NULL, 1, 1),
+(2, 2, 'hola', 'bbbbbbbbbbbbbbbb', NULL, NULL, 1, 1),
+(3, 3, 'hola', 'cccccccccccccccc', NULL, NULL, 1, 1),
+(4, 4, 'hola', 'ddddddddddddddddddd', NULL, NULL, 1, 1);
+
 -- --------------------------------------------------------
 
 --
@@ -157,7 +167,8 @@ CREATE TABLE `cliente` (
 INSERT INTO `cliente` (`id_cliente`, `fecha_nacimiento`, `id_persona`) VALUES
 (1, '1995-04-12', 1),
 (2, '1990-08-23', 2),
-(3, '2007-08-25', 5);
+(3, '2007-08-25', 5),
+(4, '1990-10-09', 6);
 
 -- --------------------------------------------------------
 
@@ -185,7 +196,13 @@ CREATE TABLE `comentarios` (
 
 INSERT INTO `comentarios` (`cmt_id`, `id_cliente`, `tco_id`, `cmt_asunto`, `cmt_comentario`, `cmt_fecha`, `id_empleado`, `cmt_respuesta_empleado`, `cmt_fecha_respuesta`, `cmt_calificacion`, `cmt_estado`) VALUES
 (1, 1, 4, NULL, 'Los audifonos llegaron perfectos y a tiempo.', '2026-11-10', NULL, NULL, NULL, 5.00, 'Pendiente'),
-(2, 2, 2, NULL, 'Seria bueno tener mas accesorios para computador.', '2026-11-12', 3, 'holaaaaaaaaaaaaaaa', '2026-11-16', 4.00, 'Respondido');
+(2, 2, 2, NULL, 'Seria bueno tener mas accesorios para computador.', '2026-11-12', 3, 'holaaaaaaaaaaaaaaa', '2026-11-16', 4.00, 'Respondido'),
+(3, 4, 2, 'holaaaaa', 'como estaaaaaaaaaaaaaan', '2026-12-02', NULL, NULL, NULL, 4.00, 'Pendiente'),
+(4, 4, 1, 'audifonos mal estado', 'los audifonos no sirven', '2026-12-02', NULL, NULL, NULL, 2.00, 'Pendiente'),
+(5, 4, 6, 'aaaaaaaaaa', 'holaaaaaaaaaaa', '2026-12-02', NULL, NULL, NULL, 4.00, 'Pendiente'),
+(6, 4, 3, 'qqqqqqqqqqqqqqqqqq', 'qqqqqqqqqqqqqqqqqqqqqqqqqqq', '2026-12-02', NULL, NULL, NULL, 4.00, 'Pendiente'),
+(7, 4, 3, 'sssssssssssssssssssss', 'sssssssssssssssssssssssssssssssssssssssssssssss', '2026-12-02', NULL, NULL, NULL, 4.00, 'Pendiente'),
+(8, 4, 3, 'yaaaaaaaaaa', 'yaaaaaaaaaaaaaaaaaaa', '2026-12-02', NULL, NULL, NULL, 5.00, 'Pendiente');
 
 -- --------------------------------------------------------
 
@@ -208,7 +225,11 @@ CREATE TABLE `compra` (
 INSERT INTO `compra` (`com_codigo`, `prv_documento`, `com_fecha`, `com_precio_total`, `com_estado`) VALUES
 (1, 900123456, '2026-08-03', 12000000, 'Completada'),
 (2, 900123456, '2026-08-04', 12000000, 'Completada'),
-(3, 900123456, '2026-08-04', 12000000, 'Completada');
+(3, 900123456, '2026-08-04', 12000000, 'Completada'),
+(4, 900123456, '2026-12-02', 21450000, 'Completada'),
+(5, 10233566784, '2026-12-02', 5200000, 'En proceso'),
+(6, 900123456, '2026-12-02', 1780000, 'En proceso'),
+(7, 900123456, '2026-12-02', 2450000, 'En proceso');
 
 -- --------------------------------------------------------
 
@@ -233,7 +254,11 @@ CREATE TABLE `detalle_compra` (
 INSERT INTO `detalle_compra` (`dco_id`, `dco_cantidad`, `pro_codigo`, `com_codigo`, `dco_precio`, `dco_subtotal`, `dco_estado`) VALUES
 (1, 10, 1, 1, 1200000.00, 12000000.00, 'Completada'),
 (2, 10, 1, 2, 1200000.00, 12000000.00, 'Completada'),
-(3, 10, 1, 3, 1200000.00, 12000000.00, 'Completada');
+(3, 10, 1, 3, 1200000.00, 12000000.00, 'Completada'),
+(4, 13, 6, 4, 1650000.00, 21450000.00, 'Completada'),
+(5, 10, 9, 5, 520000.00, 5200000.00, 'En proceso'),
+(6, 2, 8, 6, 890000.00, 1780000.00, 'En proceso'),
+(7, 1, 7, 7, 2450000.00, 2450000.00, 'En proceso');
 
 --
 -- Disparadores `detalle_compra`
@@ -387,7 +412,10 @@ CREATE TABLE `empresa_domiciliarios` (
 INSERT INTO `empresa_domiciliarios` (`edo_id`, `edo_direccion`, `edo_nombre`, `edo_nit`, `edo_telefono`, `edo_correo`, `edo_imagen`, `edo_estado`, `edo_password`) VALUES
 (1, 'Calle 72 #13-55', 'Envíos Express Tecno', NULL, NULL, NULL, NULL, 'Activo', NULL),
 (2, 'calle 14', 'servientrega', '1234567890', '3142361489', 'servi@gmail.com', 'data:image/jpeg;base64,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', 'Activo', NULL),
-(3, 'Transversal 24 B #36-92', 'Rappi', '32435567', '5717191047', 'rappi@gmail.com', NULL, 'Activo', 'scrypt$e3bce618a07aa37b33cb52684bcff6c6$41aa5d95d3f73f8ee576e7f73fa14bffcd03e30bdb18d566f4f602b9c5a9dcd8dee38fe0d89d20a79d23f2b40ed885481e1753f7f4f5808144ba39f98c1e26d1');
+(3, 'Transversal 24 B #36-92', 'Rappi', '32435567', '5717191047', 'rappi@gmail.com', NULL, 'Activo', 'scrypt$e3bce618a07aa37b33cb52684bcff6c6$41aa5d95d3f73f8ee576e7f73fa14bffcd03e30bdb18d566f4f602b9c5a9dcd8dee38fe0d89d20a79d23f2b40ed885481e1753f7f4f5808144ba39f98c1e26d1'),
+(4, 'calleeeeeeeeeeee', 'aaaaaaaa', '1111111111', '3333333333', 'aaaa@gmail.com', NULL, 'Activo', 'scrypt$b2990c4a367bbfdf0647f46d05bdcc8e$cba10aaef6ad8860cf85da381a5ccee785a543d23d98181663f9abb43ff0befcffd9a87906cd95a6fb7140708a554c82c306d63e90a7027123c8ae3d262ef69c'),
+(5, 'calleee', 'bbbbbbbbbbb', '1211111111', '3233333333', 'bbb@gmail.com', NULL, 'Activo', 'scrypt$84e8918b171bd0566a7b4224da20fd5c$57576082d4f9324ebbea01bbd33d954cef2f8d8986fffda95c971b42fa0dd0e1c4a31c8195a3d7049a3a56caac43365569739cb9da17f865e82a929b6fb29775'),
+(6, 'calleeee', 'cccccccccccccc', '1231111111', '3213333333', 'ccc@gmail.com', NULL, 'Activo', 'scrypt$4b650fc35c390488fef875c8b2f466ff$9f7c445f55754ac4556ba56d0001e14d1681946c0c3e085c61ce81305ca5cbe4a41e9087a093b23006565cfcf2820298dcafdd84ea4e3e816c7c53df4fa0842c');
 
 -- --------------------------------------------------------
 
@@ -411,7 +439,9 @@ INSERT INTO `empresa_proveedor` (`epr_id`, `epr_nombre`, `epr_direccion`, `epr_p
 (1, 'TecnoSuministros SAS', 'Av. El Dorado #68-90', NULL, NULL),
 (2, 'Importadora LogiTech Colombia', 'Calle 100 #19-45', NULL, NULL),
 (3, 'Didi', 'Transversal 24 B #36-92', 'scrypt$c0002aea3c1257495523d2b6e99032b9$25995dcfd8404d664e8adf781f14460a3db7cb9528f39053ed5d513b9020ba8645358b45fa74ccdc9529e90672f85e847dec7aee271445b6fdc7aed614895451', 'didi@gmail.com'),
-(4, 'Mercado Libre', 'Carrera 15 #80-10', 'scrypt$40233518ec1cec35339a04eccb908a1e$e791ea59aa3f8c4ada815ab093d0415832bb10224b4a9a522fe0dbfc71d74affd4b95777c5f251ddf7a3d6ff6935ae51f76586efa930e479fd2171da301f1a21', 'mercado@email.com');
+(4, 'Mercado Libre', 'Carrera 15 #80-10', 'scrypt$40233518ec1cec35339a04eccb908a1e$e791ea59aa3f8c4ada815ab093d0415832bb10224b4a9a522fe0dbfc71d74affd4b95777c5f251ddf7a3d6ff6935ae51f76586efa930e479fd2171da301f1a21', 'mercado@email.com'),
+(5, 'Tecnologia', 'calle #100', 'scrypt$49d5fcde8b3107e3a59f55ac01a0a647$73485c2f9181740d6efc796c0dc1bdffff22715000eeeca8cecec5e908f88b2e699a7497e1dbfbab43a0ad71e1db898964247d9a8076273a1ff5779e7ac57bfc', 'tecnologia@gmail.com'),
+(6, 'samsung', 'calleeeeee', 'scrypt$2e5cdb34fcf9084ef2272e8670e20bd3$d8bd8f3ab3b64569dded40d1f232dc0844e93e87132815f233a54dd1521fd4a919d02391381840d9c867939ef6d2829c42b2f11fd81009234f2a34e348304e9d', 'sam@gmail.com');
 
 -- --------------------------------------------------------
 
@@ -434,7 +464,8 @@ CREATE TABLE `entrega` (
 --
 
 INSERT INTO `entrega` (`ent_id`, `ent_evidencia_fotografica`, `ent_observacion`, `ent_fecha`, `ven_codigo`, `dom_documento`, `ent_estado`) VALUES
-(1, '/evidencias/ev-1795910543849-8495.webp,/evidencias/ev-1795910543855-409237.jpg,/evidencias/ev-1795910543859-785559.webp', 'Entregado en porteria', '2026-11-28', 1, 1016953825, 'Completada');
+(1, '/evidencias/ev-1795910543849-8495.webp,/evidencias/ev-1795910543855-409237.jpg,/evidencias/ev-1795910543859-785559.webp', 'Entregado en porteria', '2026-11-28', 1, 1016953825, 'Completada'),
+(2, '', 'aaaaaaa', '2026-12-02', 2, 1016953825, 'En proceso');
 
 -- --------------------------------------------------------
 
@@ -458,10 +489,10 @@ CREATE TABLE `inventario` (
 INSERT INTO `inventario` (`inv_codigo`, `inv_stock_maximo`, `inv_stock_minimo`, `pro_codigo`, `inv_stock`, `inv_estado`) VALUES
 (1, 100, 5, 1, 60, 'Disponible'),
 (2, 100, 5, 2, 48, 'Disponible'),
-(3, 100, 5, 6, 25, 'Disponible'),
-(4, 100, 5, 7, 15, 'Disponible'),
-(5, 100, 5, 8, 30, 'Disponible'),
-(6, 100, 5, 9, 40, 'Disponible'),
+(3, 100, 5, 6, 38, 'Disponible'),
+(4, 100, 5, 7, 16, 'Disponible'),
+(5, 100, 5, 8, 32, 'Disponible'),
+(6, 100, 5, 9, 50, 'Disponible'),
 (7, 100, 5, 10, 50, 'Disponible'),
 (8, 100, 5, 11, 10, 'Disponible'),
 (9, 100, 5, 12, 15, 'Disponible');
@@ -518,7 +549,8 @@ INSERT INTO `persona` (`id_persona`, `tipo_documento`, `numero_documento`, `nomb
 (2, 'CC', '1023382329', 'Juan Carlos', 'Pérez Gómez', '3114163977', 'juan.perez@email.com', 'Calle 45 #12-34', 'activo'),
 (3, 'CC', '1823456120', 'Alejandra', 'Gutiérrez', '3215467816', 'alejandra.gutierrez@email.com', 'Carrera 15 #80-10', 'activo'),
 (4, 'CC', '1000000001', 'Administrador', 'TecnoCash', '3000000000', 'admin@tecnocash.com', 'Calle 72 #13-55', 'activo'),
-(5, 'Cédula de ciudadanía', '1023444563', 'Juan', 'Carlos', '3224567898', 'juan@gmail.com', 'carrera23', 'activo');
+(5, 'Cédula de ciudadanía', '1023444563', 'Juan', 'Carlos', '3224567898', 'juan@gmail.com', 'carrera23', 'activo'),
+(6, 'Cédula de ciudadanía', '143531356', 'laura', '', '3253461276', 'lau@gmail.com', 'calle # 12', 'activo');
 
 -- --------------------------------------------------------
 
@@ -581,6 +613,10 @@ CREATE TABLE `proveedores` (
 
 INSERT INTO `proveedores` (`prv_documento`, `prv_nombre`, `prv_apellido`, `prv_correo`, `epr_id`, `prv_estado`, `prv_password`) VALUES
 (900123456, 'Carlos', 'Mendoza', 'cmendoza@tecnosuministros.com', 1, 'Ocupado', NULL),
+(1082784727, 'M', 'M', 'm@gmail.com', 2, 'Disponible', NULL),
+(1234651783, 'Mario', 'Jimenez', 'mario@gmail.com', 5, 'Disponible', NULL),
+(1827649287, 'N', 'N', 'n@gmail.com', 4, 'Disponible', NULL),
+(1928376364, 'L', 'L', 'l@gmail.com', 6, 'Disponible', NULL),
 (10233566784, 'Javier', 'Sanchez', 'javier@gmail.com', 4, 'Disponible', 'tiendita123*');
 
 -- --------------------------------------------------------
@@ -665,7 +701,8 @@ INSERT INTO `usuario` (`id_usuario`, `username`, `password_hash`, `id_persona`, 
 (11, 'agutierrez', 'scrypt$90897503857454b328dd79b6a4841f52$f3d8958b7ce2c9ba2181a5afe23f4cc54760172e0ce5823350392cd9b6c6406b0e1031e0f71641f74a7875a1864f5886feeb798cfba3da99ad3e3b2bc608dcf9', 3, 1),
 (12, 'fovelasquez', 'scrypt$d437836af443dddcfb67496618b0e7b3$4f81e6d0ee7fc3690b9d8ce38a3bf777f9ea64e8096449af02384941a8cb42a6b628270890ccb4e224912e9ca00e72a46718fa03c7c608ccea755b87ed90bff3', 2, 2),
 (13, 'admin', 'scrypt$e4aa415866bff83859e982d344dd2732$7a9004bb1bbc7af85391a173799a8206cb065eb3d058f622fd628690c115e8f43c184348536f65bf9565c2693896dbc86348792acf65279a994b1abcd196f042', 4, 3),
-(14, 'Juank', 'scrypt$71ed64f4034825d2b18efc5952f9b093$217b8a4e9c476e33d306f5e79789cc3fddde20aba3306fb895cb0ff3113e545cb026c3390d78cb880c95f2f606a85c1ca3316a4e5a11ddb48742cdc49d9cdd36', 5, 2);
+(14, 'Juank', 'scrypt$71ed64f4034825d2b18efc5952f9b093$217b8a4e9c476e33d306f5e79789cc3fddde20aba3306fb895cb0ff3113e545cb026c3390d78cb880c95f2f606a85c1ca3316a4e5a11ddb48742cdc49d9cdd36', 5, 2),
+(15, 'laura', 'scrypt$a05bf64293059f63b7c5e46ab061d48f$ff6ce4932c21d54b6d5124c8bacbd64f227618ff140c9e629b5b251cf4bb3fa4165dad22ca561a2dfcdc4465b675cb171acd1a6493b9d9bbdf28789ba941c260', 6, 2);
 
 -- --------------------------------------------------------
 
@@ -1005,31 +1042,31 @@ ALTER TABLE `categoria`
 -- AUTO_INCREMENT de la tabla `chat_bot`
 --
 ALTER TABLE `chat_bot`
-  MODIFY `cbt_id` int(100) NOT NULL AUTO_INCREMENT;
+  MODIFY `cbt_id` int(100) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT de la tabla `cliente`
 --
 ALTER TABLE `cliente`
-  MODIFY `id_cliente` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id_cliente` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `comentarios`
 --
 ALTER TABLE `comentarios`
-  MODIFY `cmt_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `cmt_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT de la tabla `compra`
 --
 ALTER TABLE `compra`
-  MODIFY `com_codigo` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `com_codigo` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT de la tabla `detalle_compra`
 --
 ALTER TABLE `detalle_compra`
-  MODIFY `dco_id` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `dco_id` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT de la tabla `detalle_venta`
@@ -1047,19 +1084,19 @@ ALTER TABLE `empleado`
 -- AUTO_INCREMENT de la tabla `empresa_domiciliarios`
 --
 ALTER TABLE `empresa_domiciliarios`
-  MODIFY `edo_id` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `edo_id` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT de la tabla `empresa_proveedor`
 --
 ALTER TABLE `empresa_proveedor`
-  MODIFY `epr_id` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `epr_id` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT de la tabla `entrega`
 --
 ALTER TABLE `entrega`
-  MODIFY `ent_id` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `ent_id` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT de la tabla `inventario`
@@ -1077,7 +1114,7 @@ ALTER TABLE `marca`
 -- AUTO_INCREMENT de la tabla `persona`
 --
 ALTER TABLE `persona`
-  MODIFY `id_persona` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id_persona` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT de la tabla `productos`
@@ -1107,7 +1144,7 @@ ALTER TABLE `tipo_comentarios`
 -- AUTO_INCREMENT de la tabla `usuario`
 --
 ALTER TABLE `usuario`
-  MODIFY `id_usuario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `id_usuario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
 
 --
 -- AUTO_INCREMENT de la tabla `venta`
