@@ -1,0 +1,230 @@
+/* ==========================================================================
+   Marco común de los paneles (barra lateral + barra superior) y tema unificado
+   para las pantallas de gestión. Solo estilos: no cambia lo que hace cada página.
+   Todo va bajo .tc-admin para no afectar la tienda ni el login.
+   ========================================================================== */
+
+/* --- 0. Corrección: varios CSS de la tienda y del login definen estilos para
+        cualquier <nav> (alto, relleno, fondo). Eso descuadraba el menú lateral.
+        Aquí se anulan solo para el menú del panel. --- */
+.tc-admin .tc-admin-nav {
+  height: auto;
+  padding: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  background: transparent;
+  border: 0;
+}
+
+/* --- 1. El marco: el contenido de cada gestión vive en .tc-shell-content --- */
+.tc-shell-content {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 26px clamp(18px, 3vw, 38px) 56px;
+  min-width: 0;
+}
+
+/* Encabezados propios de cada página (logo, "Hola, ...", pie de página) ya los
+   da el marco: se ocultan para que no se repitan. Sirve también cuando una
+   gestión se muestra dentro de un inicio con barra lateral (domiciliario). */
+.tc-admin .tc-admin-main nav:not(.tc-admin-nav),
+.tc-admin .tc-admin-main .gp-nav,
+.tc-admin .tc-admin-main .welcome-admin,
+.tc-admin .tc-admin-main > .tc-shell-content footer,
+.tc-admin .tc-shell-content .copyright,
+.tc-admin .tc-shell-content a[href="/administrador"],
+.tc-admin .tc-shell-content a[href="/dashboardEmpresaDomiciliarios"],
+.tc-admin .tc-shell-content a[href="/dashboard_domiciliario"] {
+  display: none !important;
+}
+
+/* Las páginas se pintaban a pantalla completa con su propio fondo */
+.tc-admin .tc-shell-content .gp-page {
+  min-height: 0;
+  background: none;
+  display: block;
+}
+.tc-admin .tc-shell-content .gp-main,
+.tc-admin .tc-shell-content .admin-container {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* --- 2. Títulos de página: el mismo estilo en todas las gestiones --- */
+.tc-admin .tc-shell-content .gp-header,
+.tc-admin .tc-shell-content .admin-header,
+.tc-admin .tc-shell-content .tc-barra {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0 0 22px;
+}
+.tc-admin .tc-shell-content .gp-header h1,
+.tc-admin .tc-shell-content .admin-header h1,
+.tc-admin .tc-shell-content .tc-barra h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--adm-text);
+  font: 700 clamp(22px, 2.4vw, 28px)/1.2 'Space Grotesk', sans-serif;
+  letter-spacing: -0.03em;
+}
+.tc-admin .tc-shell-content .gp-header h1 i,
+.tc-admin .tc-shell-content .admin-header h1 i,
+.tc-admin .tc-shell-content .tc-barra h1 i {
+  font-size: 0.8em;
+  color: var(--adm-blue);
+}
+.tc-admin .tc-shell-content .gp-header p,
+.tc-admin .tc-shell-content .admin-header p {
+  margin: 5px 0 0;
+  color: var(--adm-muted);
+  font-size: 13px;
+}
+.tc-admin .tc-shell-content .gp-header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* --- 3. Botones: principal (claro) y secundario (borde) iguales en todo el panel --- */
+.tc-admin .tc-shell-content .gp-btn,
+.tc-admin .tc-shell-content .tc-btn-nuevo,
+.tc-admin .tc-shell-content .btn-agregar,
+.tc-admin .tc-shell-content .btn-nueva-compra,
+.tc-admin .tc-shell-content .btn-primary {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--adm-line-strong);
+  border-radius: 10px;
+  background: #14171e;
+  color: var(--adm-text);
+  font: 600 13px 'Inter', sans-serif;
+  text-decoration: none;
+  box-shadow: none;
+  filter: none;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+.tc-admin .tc-shell-content .gp-btn:hover,
+.tc-admin .tc-shell-content .tc-btn-nuevo:hover,
+.tc-admin .tc-shell-content .btn-agregar:hover {
+  border-color: rgba(79, 141, 253, .55);
+  background: #1a1f29;
+  transform: none;
+  filter: none;
+}
+.tc-admin .tc-shell-content .gp-btn-light,
+.tc-admin .tc-shell-content .tc-btn-nuevo,
+.tc-admin .tc-shell-content .btn-agregar,
+.tc-admin .tc-shell-content .btn-nueva-compra {
+  border-color: #f2f3f5;
+  background: #f2f3f5;
+  color: #08090c;
+}
+.tc-admin .tc-shell-content .gp-btn-light:hover,
+.tc-admin .tc-shell-content .tc-btn-nuevo:hover,
+.tc-admin .tc-shell-content .btn-agregar:hover,
+.tc-admin .tc-shell-content .btn-nueva-compra:hover {
+  border-color: #dfe2e8;
+  background: #dfe2e8;
+}
+
+/* --- 4. Tarjetas de resumen (KPI) y paneles de productos, inventario, chatbot... --- */
+.tc-admin .tc-shell-content .gp-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.tc-admin .tc-shell-content .gp-kpi,
+.tc-admin .tc-shell-content .gp-panels > *,
+.tc-admin .tc-shell-content .gp-table-card {
+  border: 1px solid var(--adm-line);
+  border-radius: 15px;
+  background: #0e1015;
+  box-shadow: none;
+}
+.tc-admin .tc-shell-content .gp-kpi-label { color: var(--adm-muted); }
+.tc-admin .tc-shell-content .gp-kpi-value { color: var(--adm-text); }
+.tc-admin .tc-shell-content .gp-kpi-hint { color: var(--adm-low); font-family: 'Inter', sans-serif; }
+.tc-admin .tc-shell-content .gp-panels { gap: 12px; margin-bottom: 22px; }
+
+/* --- 5. Buscador y filtros --- */
+.tc-admin .tc-shell-content input[type="text"],
+.tc-admin .tc-shell-content input[type="search"],
+.tc-admin .tc-shell-content input[type="number"],
+.tc-admin .tc-shell-content input[type="email"],
+.tc-admin .tc-shell-content input[type="password"],
+.tc-admin .tc-shell-content input[type="date"],
+.tc-admin .tc-shell-content select,
+.tc-admin .tc-shell-content textarea {
+  border: 1px solid var(--adm-line);
+  border-radius: 10px;
+  background: #101319;
+  color: var(--adm-text);
+  font-family: 'Inter', sans-serif;
+}
+.tc-admin .tc-shell-content input:focus,
+.tc-admin .tc-shell-content select:focus,
+.tc-admin .tc-shell-content textarea:focus {
+  outline: none;
+  border-color: rgba(79, 141, 253, .6);
+  box-shadow: 0 0 0 3px rgba(79, 141, 253, .12);
+}
+
+/* --- 6. Tablas: mismo marco, cabecera y filas en todas las gestiones --- */
+.tc-admin .tc-shell-content .table-container,
+.tc-admin .tc-shell-content .gp-table-card {
+  border: 1px solid var(--adm-line);
+  border-radius: 15px;
+  background: #0e1015;
+  box-shadow: none;
+  overflow-x: auto;
+}
+.tc-admin .tc-shell-content table { width: 100%; border-collapse: collapse; }
+.tc-admin .tc-shell-content thead th {
+  padding: 14px 16px;
+  background: #0b0d12;
+  border-bottom: 1px solid var(--adm-line);
+  color: var(--adm-low);
+  font: 600 11px 'Inter', sans-serif;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+.tc-admin .tc-shell-content tbody td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--adm-line);
+  color: var(--adm-muted);
+  font-size: 13px;
+  vertical-align: middle;
+}
+.tc-admin .tc-shell-content tbody tr:last-child td { border-bottom: 0; }
+.tc-admin .tc-shell-content tbody tr:hover td { background: rgba(255, 255, 255, .025); }
+
+/* --- 7. Ventanas (modales) --- */
+.tc-admin .tc-shell-content .modal-content,
+.tc-admin .tc-shell-content .gp-modal,
+.tc-admin .tc-shell-content .modal-box {
+  border: 1px solid var(--adm-line-strong);
+  border-radius: 16px;
+  background: #11141b;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+}
+
+/* --- 8. Pantallas pequeñas --- */
+@media (max-width: 760px) {
+  .tc-shell-content { padding: 20px 14px 44px; }
+  .tc-admin .tc-shell-content .gp-header-actions { width: 100%; }
+}
