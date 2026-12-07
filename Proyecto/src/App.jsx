@@ -11,6 +11,7 @@ import Registro from './pages/auth/registro';
 import GestionClientes from './pages/admin/GestionClientes';
 import GestionProductos from './pages/admin/GestionProductos';
 import ProtectedRoute from './routes/ProtectedRoute';
+import PanelLayout from './components/PanelLayout';
 import FormularioPago from './components/FormularioPago';
 import GestionVentas from './pages/admin/GestionVentas';
 import GestionComentarios from './pages/admin/GestionComentarios';
@@ -116,8 +117,18 @@ const RUTAS_CLIENTE = [
 ];
 
 export default function App() {
-  const renderElement = ({ element, roles, redirect }) => {
-    if (roles) return <ProtectedRoute roles={roles}>{element}</ProtectedRoute>;
+  // Las pantallas de gestión van dentro del marco común (barra lateral + barra superior);
+  // los inicios de cada rol (dashboards) ya traen su propia barra lateral.
+  const llevaPanel = (path) => /^\/(gestion_|compra_|asignar_)/.test(path);
+
+  const renderElement = ({ path, element, roles, redirect }) => {
+    if (roles) {
+      return (
+        <ProtectedRoute roles={roles}>
+          {llevaPanel(path) ? <PanelLayout>{element}</PanelLayout> : element}
+        </ProtectedRoute>
+      );
+    }
     if (redirect) return <RedirigirCliente a={redirect}>{element}</RedirigirCliente>;
     return element;
   };

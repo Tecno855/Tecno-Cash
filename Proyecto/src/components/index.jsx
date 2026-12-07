@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import '../style/global.css/CSS_unificado.css';
 import '../style/cliente/index.css';
+import '../style/cliente/index_home.css';
 import '../style/components/chatbot.css';
 import '../style/auth/actualizar_datos.css';
 import Footer from './Footer';
@@ -10,6 +11,9 @@ import { API_DB } from '../services/api';
 import { cargarMiPerfil, guardarMiPerfil, perfilAFormulario } from '../services/perfil';
 
 const SESSION_KEY = 'tecnocash_session';
+
+const formatoPrecio = (valor) =>
+  new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Number(valor) || 0);
 
 export default function Index() {
   const navigate = useNavigate();
@@ -162,11 +166,11 @@ export default function Index() {
   if (sesion) return <ClienteLogueado sesion={sesion} onCerrarSesion={cerrarSesion} />;
 
   return (
-    <div className="d-flex flex-column min-vh-100 py-3 bg-black text-light">
-      <nav className="navbar navbar-expand-lg navbar-black bg-black border-bottom border-secondary px-3 sticky-top shadow">
+    <div className="tc-home d-flex flex-column min-vh-100 bg-black text-light">
+      <nav className="tc-home-nav navbar navbar-expand-lg navbar-black bg-black border-bottom border-secondary px-3 sticky-top shadow">
         <div className="container-fluid">
           <a className="navbar-brand" href="/">
-            <img src="/Imagenes/Logo%20Tecno%20Cash.jpeg" height="60" className="rounded-2" alt="Logo" />
+            <img src="/Imagenes/Logo%20Tecno%20Cash.jpeg" height="46" className="rounded-2" alt="Tecno Cash" />
           </a>
 
           <div className="search-wrap flex-grow-1 mx-lg-4 my-2 my-lg-0" style={{ maxWidth: '800px' }}>
@@ -247,11 +251,28 @@ export default function Index() {
                 <img src="/Imagenes/Imagen%204%20banner.png" className="d-block w-100 object-fit-cover" style={{ height: '350px' }} alt="Banner 4" />
               </div>
             </div>
+            <div className="tc-hero-overlay">
+              <p className="tc-eyebrow">TECNOLOGÍA AL ALCANCE</p>
+              <h1>Lo mejor en tecnología, <span>en un solo lugar</span></h1>
+              <p className="tc-hero-text">Audífonos, celulares, computadores y accesorios con entrega a domicilio.</p>
+              <div className="tc-hero-actions">
+                <Link to="/catalogo" className="tc-btn-primary">Ver catálogo <i className="fa-solid fa-arrow-right"></i></Link>
+                <button type="button" className="tc-btn-ghost" onClick={() => navigate('/registro')}>Crear cuenta</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="container px-0">
+          <div className="tc-benefits">
+            <div className="tc-benefit"><span><i className="fa-solid fa-truck-fast"></i></span><div><strong>Entrega a domicilio</strong><small>Recibe tu pedido donde estés</small></div></div>
+            <div className="tc-benefit"><span><i className="fa-solid fa-credit-card"></i></span><div><strong>Pagos flexibles</strong><small>Elige cómo pagar tu compra</small></div></div>
+            <div className="tc-benefit"><span><i className="fa-solid fa-headset"></i></span><div><strong>Te acompañamos</strong><small>Chatbot y comentarios para tus dudas</small></div></div>
           </div>
         </section>
 
         <section className="container px-0 py-4">
-          <h2 className="text-white fw-bold mb-4 border-bottom border-primary pb-2 d-inline-block">Catálogo</h2>
+          <div className="tc-section-head"><p className="tc-eyebrow">DESTACADOS</p><h2>Catálogo</h2></div>
           <div className="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-3 justify-content-center">
             {cargandoProductos ? (
               <div className="col-12 text-center text-white py-3">
@@ -265,34 +286,30 @@ export default function Index() {
               productosIndex.map((prod) => (
                 <div className="col" key={prod.id}>
                   <div className="product-box">
-                    {prod.imagen ? (
-                      <img
-                        src={resolverImagen(prod.imagen)}
-                        className="img-fluid mb-2"
-                        style={{ maxHeight: '80px', objectFit: 'contain' }}
-                        alt={prod.nombre || 'Producto'}
-                      />
-                    ) : (
-                      <div
-                        className="d-flex align-items-center justify-content-center mb-2 text-secondary small"
-                        style={{ height: '80px' }}
-                      >
-                        Sin imagen
-                      </div>
-                    )}
-                    <span className="small text-white fw-semibold">{prod.nombre}</span>
+                    <div className="tc-product-img">
+                      {prod.imagen ? (
+                        <img
+                          src={resolverImagen(prod.imagen)}
+                          alt={prod.nombre || 'Producto'}
+                        />
+                      ) : (
+                        <span className="tc-product-empty">Sin imagen</span>
+                      )}
+                    </div>
+                    <span className="tc-product-name">{prod.nombre}</span>
+                    {prod.precio != null && <span className="tc-price">{formatoPrecio(prod.precio)}</span>}
                   </div>
                 </div>
               ))
             )}
           </div>
           <div className="text-center mt-4">
-            <Link to="/catalogo" className="btn btn-primary rounded-pill px-5 fw-bold shadow">Mirar más</Link>
+            <Link to="/catalogo" className="tc-btn-outline">Mirar más productos <i className="fa-solid fa-arrow-right"></i></Link>
           </div>
         </section>
 
         <section className="container py-4">
-          <h2 className="text-white fw-bold mb-4 border-bottom border-primary pb-2 d-inline-block">Comentarios</h2>
+          <div className="tc-section-head"><p className="tc-eyebrow">OPINIONES</p><h2>Comentarios</h2></div>
           <div className="row g-3">
             {comentarios.length === 0 ? (
               <div className="col-12 text-center text-white py-3">
@@ -303,7 +320,7 @@ export default function Index() {
                 const calif = parseInt(item.calificacion) || 0;
                 return (
                   <div key={index} className="col-12 col-md-4">
-                    <div className="card h-100 bg-dark text-white border-secondary p-3 rounded-4 shadow-sm">
+                    <div className="tc-comment card h-100 bg-dark text-white border-secondary p-3 rounded-4 shadow-sm">
                       <div className="d-flex justify-content-between align-items-center mb-2">
                         <span className={`badge ${item.tipo === 'queja' ? 'bg-danger' : 'bg-success'}`}>
                           {item.tipo || 'comentario'}
@@ -330,15 +347,15 @@ export default function Index() {
             )}
           </div>
           <div className="text-center mt-4">
-            <Link to="/VisualizarComentarios" className="btn btn-primary rounded-pill px-5 fw-bold shadow">
-              Mirar más
+            <Link to="/VisualizarComentarios" className="tc-btn-outline">
+              Ver todos los comentarios <i className="fa-solid fa-arrow-right"></i>
             </Link>
           </div>
         </section>
 
-        <section className="container-fluid py-5 bg-black bg-opacity-25 border-top border-bottom border-secondary my-4">
+        <section className="tc-reels container-fluid py-5 bg-black bg-opacity-25 border-top border-bottom border-secondary my-4">
           <div className="container-fluid">
-            <h2 className="text-white fw-bold mb-4 border-bottom border-primary pb-2 d-inline-block">Reels</h2>
+            <div className="tc-section-head"><p className="tc-eyebrow">EN VIDEO</p><h2>Reels</h2></div>
             <div className="d-flex gap-3 overflow-auto pb-2 justify-content-center gap-5">
               {[
                 { video: "/videos/video%201.mp4", poster: "/Imagenes/cap-video%201.png" },
