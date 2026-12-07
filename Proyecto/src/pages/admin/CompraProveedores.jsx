@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { apiFetch, mensajeError } from '../../services/api';
 import '../../style/global.css/CSS_unificado.css';
@@ -35,7 +34,6 @@ const inputStyle = {
 };
 
 export default function CompraProveedores() {
-  const nav = useNavigate();
 
   const [proveedores, setProveedores] = useState([]);
   const [productos, setProductos] = useState([]);
@@ -116,24 +114,8 @@ export default function CompraProveedores() {
   };
 
   return (
-    <main
-      className="tc-admin-main tc-crud-page"
-      style={{ width: '100%', padding: 24, boxSizing: 'border-box' }}
-    >
-      <header className="tc-admin-topbar">
-        <button
-          onClick={() => nav('/administrador')}
-          className="tc-admin-icon-button"
-        >
-          <i className="fa-solid fa-arrow-left" />
-        </button>
-        <div className="tc-admin-page-title">
-          <span>Comprar a proveedores</span>
-          <small>Registrar una compra a una empresa proveedora</small>
-        </div>
-      </header>
-
-      <div style={{ maxWidth: 1200, margin: '24px auto' }}>
+    <div className="tc-crud-page">
+      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
         <section className="tc-admin-panel tc-crud-card" style={{ padding: 24 }}>
           <div className="tc-crud-card-heading">
             <div>
@@ -258,6 +240,6 @@ export default function CompraProveedores() {
           </form>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

@@ -149,3 +149,37 @@
 .cl-app .cl-pm a{display:block;padding:10px 12px;border-radius:10px;color:var(--mid)}
 .cl-app .cl-pm a:hover{background:var(--s3);color:var(--hi)}
 .cl-app .cl-pm button,.cl-app .cl-pm a{width:100%}
+
+/* ==========================================================================
+   Unificación visual con el index (misma paleta, tipografía y tarjetas)
+   ========================================================================== */
+.cl-app{--s1:#0e1015;--s2:#14171e;--s3:#1b1f28;font-family:'Inter','Segoe UI',sans-serif}
+.cl-hi,.cl-app h2,.cl-brand{font-family:'Space Grotesk','Inter',sans-serif}
+.cl-hi{font-weight:700;letter-spacing:-.035em}
+.cl-app h2{font-weight:700;letter-spacing:-.02em;font-size:22px}
+.cl-side{background:#080a0e}
+.cl-main{max-width:1320px;width:100%;margin:0 auto}
+.cl-bar{border-bottom:1px solid var(--line);margin:0 -28px 26px;padding:0 28px;height:70px}
+.cl-panel,.cl-card,.cl-row,.cl-ord,.cl-cm{background:var(--s1);border-radius:18px;box-shadow:none}
+.cl-panel{padding:22px}
+.cl-card{padding:12px}
+.cl-card:hover{border-color:rgba(79,141,253,.45);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.cl-th{height:150px;background:#f4f5f7;border-radius:12px}
+.cl-th img{object-fit:contain;padding:10px}
+.cl-card h4{font-weight:600;min-height:2.6em}
+.cl-pr{color:#cfe0ff;font-family:'Space Grotesk',sans-serif}
+.cl-btn{background:var(--s1);border-color:var(--line2);font-weight:600}
+.cl-btn:hover{border-color:rgba(79,141,253,.6);background:var(--s2)}
+.cl-btn.cl-p{background:#f2f3f5;border-color:#f2f3f5;color:#08090c}
+.cl-btn.cl-p:hover{background:#dfe2e8;border-color:#dfe2e8}
+.cl-add{border-radius:999px;background:var(--s1)}
+.cl-add:hover:not(:disabled){background:#f2f3f5;border-color:#f2f3f5;color:#08090c}
+.cl-chip[aria-pressed=true]{background:#f2f3f5;border-color:#f2f3f5;color:#08090c}
+.cl-tools input{background:var(--s1)}
+.cl-row .cl-e{background:#f4f5f7}
+.cl-pb{background:var(--s1)}
+.cl-app .cl-th{font-size:14px}
+.cl-app .cl-th img{object-fit:contain!important;padding:12px;width:100%;height:100%}
+.cl-app .cl-no-img{font-size:13px;font-weight:500;color:#8a90a0;text-align:center}
+.cl-app .cl-card h4{min-height:0}
+.cl-app .cl-th img{position:absolute;inset:0;width:100%;height:100%;max-width:none}

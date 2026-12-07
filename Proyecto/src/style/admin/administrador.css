@@ -32,7 +32,7 @@
 .tc-admin-brand-mark { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 12px; background: #f3f4f7; color: #090a0d; font-weight: 800; letter-spacing: -1px; }
 .tc-admin-icon-button { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--adm-line); border-radius: 10px; background: var(--adm-card); color: var(--adm-muted); }
 .tc-admin-icon-button:hover { border-color: rgba(79,141,253,.5); color: var(--adm-text); }
-.tc-admin-nav { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #343945 transparent; }
+.tc-admin-nav { flex: 1; min-height: 0; height: auto; padding: 0; align-items: stretch; justify-content: flex-start; background: transparent; border: 0; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #343945 transparent; }
 .tc-admin-nav-section { display: flex; flex-direction: column; gap: 3px; }
 .tc-admin-nav-heading { margin: 17px 12px 5px; color: var(--adm-low); font-size: 10px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; }
 .tc-admin-nav-link { width: 100%; min-height: 41px; display: flex; align-items: center; gap: 13px; padding: 0 12px; border: 0; border-radius: 11px; background: transparent; color: var(--adm-muted); text-align: left; white-space: nowrap; transition: background .18s,color .18s; }
@@ -73,7 +73,7 @@
 .tc-admin-primary-button { min-height: 37px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid #f2f3f5; border-radius: 10px; background: #f2f3f5; color: #08090c; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .tc-admin-primary-button:hover { background: #dfe2e8; }
 .tc-admin-inventory { margin-bottom: 36px; }
-.tc-admin-kpis { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 11px; margin-bottom: 13px; }
+.tc-admin-kpis { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 11px; margin-bottom: 13px; }
 .tc-admin-kpi { position: relative; min-width: 0; min-height: 144px; display: flex; flex-direction: column; align-items: flex-start; padding: 14px; border: 1px solid var(--adm-line); border-radius: 15px; background: #0e1015; color: var(--adm-text); text-align: left; transition: border-color .18s,transform .18s,background .18s; }
 .tc-admin-kpi:not(.tc-admin-kpi-static):hover { transform: translateY(-2px); border-color: var(--adm-line-strong); background: #12151c; }
 .tc-admin-kpi::after { position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-top: 1px solid rgba(255,255,255,.25); border-right: 1px solid rgba(255,255,255,.25); content: ''; }
