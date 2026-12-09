@@ -10,37 +10,6 @@ import { usePaginacion } from '../../hooks/usePaginacion';
 
 const ROLES_INICIALES = ['Administrador', 'Empleado', 'Cliente'];
 
-// Una sola pantalla, tres rutas: cada una muestra y permite solo lo suyo
-//  - usuarios    (/gestion_clientes)            datos de las cuentas: editar, inactivar, eliminar
-//  - empleados   (/gestion_empleados)           solo empleados, con cargo, pago mensual y fecha de ingreso
-//  - designacion (/gestion_designacion_roles)   asignar el rol (Cliente / Empleado / Administrador) a cada usuario
-const MODOS = {
-  usuarios: {
-    titulo: 'Usuarios y roles',
-    icono: 'bi-people-fill',
-    placeholder: 'Buscar por nombre, correo o documento',
-    vacioSinDatos: 'No hay usuarios registrados.',
-    vacioSinResultados: 'Ningún usuario coincide con la búsqueda.',
-    etiqueta: 'Usuarios',
-  },
-  empleados: {
-    titulo: 'Gestión de empleados',
-    icono: 'bi-person-badge-fill',
-    placeholder: 'Buscar por nombre, documento, cargo o fecha de ingreso',
-    vacioSinDatos: 'Aún no hay empleados. Asigna el rol Empleado desde "Designación de roles".',
-    vacioSinResultados: 'Ningún empleado coincide con la búsqueda.',
-    etiqueta: 'Empleados',
-  },
-  designacion: {
-    titulo: 'Designación de roles',
-    icono: 'bi-person-gear',
-    placeholder: 'Buscar por nombre, correo o documento',
-    vacioSinDatos: 'No hay usuarios registrados.',
-    vacioSinResultados: 'Ningún usuario coincide con la búsqueda.',
-    etiqueta: 'Usuarios',
-  },
-};
-
 const swalOscuro = { background: '#171b23', color: '#f3f4f7' };
 
 const hoyISO = () => new Date().toISOString().slice(0, 10);
@@ -65,8 +34,7 @@ const obtenerCargoUsuario = (u) => u?.cargo ?? u?.puesto ?? '';
 const obtenerPagoUsuario = (u) => u?.salario ?? u?.pago_mensual ?? u?.pagoMensual ?? '';
 const obtenerFechaIngreso = (u) => u?.fecha_ingreso ?? u?.fechaIngreso ?? '';
 
-export default function GestionClientes({ modo = 'usuarios' }) {
-  const cfg = MODOS[modo] || MODOS.usuarios;
+export default function GestionClientes() {
   const [usuarios, setUsuarios] = useState([]);
   const [ROLES, setRoles] = useState(ROLES_INICIALES);
   const [cargando, setCargando] = useState(true);
@@ -100,8 +68,7 @@ export default function GestionClientes({ modo = 'usuarios' }) {
   }, []);
 
   const textoBusqueda = busqueda.trim().toLowerCase();
-  const usuariosBase = modo === 'empleados' ? usuarios.filter((u) => u.rol === 'Empleado') : usuarios;
-  const usuariosFiltrados = usuariosBase.filter((u) => {
+  const usuariosFiltrados = usuarios.filter((u) => {
     const coincideRol = filtroRol === 'Todos' || u.rol === filtroRol;
     const esEmp = u.rol === 'Empleado';
     const coincideTexto =
@@ -429,41 +396,44 @@ export default function GestionClientes({ modo = 'usuarios' }) {
     }
   };
 
-  const colDocumento = { titulo: 'Documento', render: (u) => u.documento };
-  const colNombre = { titulo: 'Nombre', render: (u) => u.nombre_completo };
-  const colCorreo = { titulo: 'Correo', render: (u) => u.correo };
-  const colCelular = { titulo: 'Celular', render: (u) => u.celular || '—' };
-  const colEstado = { titulo: 'Estado', render: (u) => <Badge estado={u.estado} /> };
-  const colRolTexto = { titulo: 'Rol', render: (u) => u.rol };
-  const colRolSelect = {
-    titulo: 'Rol',
-    render: (u) => (
-      <select
-        className="filter-select"
-        style={{ marginBottom: 0, padding: '6px 10px' }}
-        value={u.rol}
-        disabled={sesion?.id === u.id}
-        title={sesion?.id === u.id ? 'No puedes cambiar tu propio rol' : 'Cambiar rol'}
-        onChange={(e) => cambiarRol(u, e.target.value)}
-      >
-        {ROLES.map((r) => (
-          <option key={r} value={r}>
-            {r}
-          </option>
-        ))}
-      </select>
-    ),
-  };
-  const colCargo = { titulo: 'Cargo', render: (u) => obtenerCargoUsuario(u) || '—' };
-  const colPago = { titulo: 'Pago mensual', render: (u) => formatPagoMensual(obtenerPagoUsuario(u)) };
-  const colIngreso = { titulo: 'Fecha ingreso', render: (u) => formatFechaIngreso(obtenerFechaIngreso(u)) };
-
-  const COLUMNAS_POR_MODO = {
-    usuarios: [colDocumento, colNombre, colCorreo, colCelular, colRolTexto, colEstado],
-    empleados: [colDocumento, colNombre, colCorreo, colCelular, colCargo, colPago, colIngreso, colEstado],
-    designacion: [colDocumento, colNombre, colCorreo, colRolSelect, colEstado],
-  };
-  const COLUMNAS = COLUMNAS_POR_MODO[modo] || COLUMNAS_POR_MODO.usuarios;
+  const COLUMNAS = [
+    { titulo: 'Documento', render: (u) => u.documento },
+    { titulo: 'Nombre', render: (u) => u.nombre_completo },
+    { titulo: 'Correo', render: (u) => u.correo },
+    { titulo: 'Celular', render: (u) => u.celular || '—' },
+    {
+      titulo: 'Rol',
+      render: (u) => (
+        <select
+          className="filter-select"
+          style={{ marginBottom: 0, padding: '6px 10px' }}
+          value={u.rol}
+          disabled={sesion?.id === u.id}
+          title={sesion?.id === u.id ? 'No puedes cambiar tu propio rol' : 'Cambiar rol'}
+          onChange={(e) => cambiarRol(u, e.target.value)}
+        >
+          {ROLES.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+        </select>
+      ),
+    },
+    {
+      titulo: 'Cargo',
+      render: (u) => (u.rol === 'Empleado' ? obtenerCargoUsuario(u) || '—' : '—'),
+    },
+    {
+      titulo: 'Pago mensual',
+      render: (u) => (u.rol === 'Empleado' ? formatPagoMensual(obtenerPagoUsuario(u)) : '—'),
+    },
+    {
+      titulo: 'Fecha ingreso',
+      render: (u) => (u.rol === 'Empleado' ? formatFechaIngreso(obtenerFechaIngreso(u)) : '—'),
+    },
+    { titulo: 'Estado', render: (u) => <Badge estado={u.estado} /> },
+  ];
 
   return (
     <>
@@ -487,7 +457,7 @@ export default function GestionClientes({ modo = 'usuarios' }) {
       <main className="admin-container">
         <div className="admin-header">
           <h1>
-            <i className={`bi ${cfg.icono}`}></i> {cfg.titulo}
+            <i className="bi bi-people-fill"></i> Usuarios y roles
           </h1>
           <Link
             to="/administrador"
@@ -518,29 +488,25 @@ export default function GestionClientes({ modo = 'usuarios' }) {
             <FiltrosGestion
               busqueda={busqueda}
               onBusqueda={setBusqueda}
-              placeholder={cfg.placeholder}
-              selects={
-                modo === 'empleados'
-                  ? []
-                  : [
-                      {
-                        value: filtroRol,
-                        onChange: setFiltroRol,
-                        opciones: [{ value: 'Todos', label: 'Todos los roles' }, ...ROLES],
-                      },
-                    ]
-              }
+              placeholder="Buscar por nombre, correo, documento, cargo o fecha"
+              selects={[
+                {
+                  value: filtroRol,
+                  onChange: setFiltroRol,
+                  opciones: [{ value: 'Todos', label: 'Todos los roles' }, ...ROLES],
+                },
+              ]}
             />
             <TablaGestion
               columnas={COLUMNAS}
               pag={pag}
-              totalGeneral={usuariosBase.length}
+              totalGeneral={usuarios.length}
               totalFiltrado={usuariosFiltrados.length}
-              onEditar={modo === 'designacion' ? undefined : abrirEdicion}
-              onEliminar={modo === 'usuarios' ? eliminarUsuario : undefined}
-              etiqueta={cfg.etiqueta}
-              vacioSinDatos={cfg.vacioSinDatos}
-              vacioSinResultados={cfg.vacioSinResultados}
+              onEditar={abrirEdicion}
+              onEliminar={eliminarUsuario}
+              etiqueta="Usuarios"
+              vacioSinDatos="No hay usuarios registrados."
+              vacioSinResultados="Ningún usuario coincide con la búsqueda."
             />
           </>
         )}
@@ -593,7 +559,18 @@ export default function GestionClientes({ modo = 'usuarios' }) {
               <div className="two-col">
                 <div className="mfield">
                   <label>Rol</label>
-                  <input value={form.rol} disabled title='El rol se cambia en "Designación de roles"' />
+                  <select
+                    name="rol"
+                    value={form.rol}
+                    onChange={handleChange}
+                    disabled={sesion?.id === editando?.id}
+                  >
+                    {ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="mfield">
                   <label>Estado</label>
